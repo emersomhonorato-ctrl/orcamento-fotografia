@@ -11,7 +11,12 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
     }))
     .filter((item) => item.name);
   const total = Number(record.computedAmount || record.amount || 0);
+  // "De R$ X por R$ Y": soma dos itens antes dos descontos (para o cliente ver a vantagem)
+  const originalTotal = (Array.isArray(record.items) ? record.items : [])
+    .filter((item) => item.type !== "Desconto" && Number(item.quantity || 0) * Number(item.unitPrice || 0) > 0)
+    .reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0), 0);
   return {
+    originalTotal: originalTotal > total + 0.009 ? originalTotal : 0,
     clientName: record.clientName || "",
     eventType: record.eventType || record.packageName || "Serviço fotográfico",
     packageName: record.packageName || "",

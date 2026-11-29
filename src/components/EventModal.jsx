@@ -1,4 +1,6 @@
 import { PHOTOGRAPHER_OPTIONS, busyOnDate } from "@/lib/team";
+import SpecialDiscountEditor from "@/components/SpecialDiscountEditor";
+import { specialDiscountValue } from "@/lib/specialDiscount";
 import { MONTHLY_THEME_IDEAS, monthKeyLabel, sessionMonthOptions } from "@/lib/sessions";
 import { Save, X } from "lucide-react";
 import BudgetItemsEditor from "@/components/BudgetItemsEditor";
@@ -469,7 +471,9 @@ export default function EventModal({
             <div className="flex items-center justify-between">
               <Label className="text-base">Itens do orçamento</Label>
               <Badge variant="outline" className="rounded-full">
-                {formatCurrency(displayFormTotal)}
+                {form.specialDiscount && specialDiscountValue(form.items || [], form.specialDiscount).discount > 0
+                  ? `${formatCurrency(specialDiscountValue(form.items || [], form.specialDiscount).final)} com desconto`
+                  : formatCurrency(displayFormTotal)}
               </Badge>
             </div>
             {Number(form.referralDiscountPercent || 0) > 0 ? (
@@ -501,6 +505,7 @@ export default function EventModal({
               onRemoveItem={onRemoveItem}
               onDuplicateItem={onDuplicateItem}
             />
+            {form.recordType === "orcamento" || form.specialDiscount ? <SpecialDiscountEditor form={form} setForm={setForm} /> : null}
           </div>
         </div>
         <DialogFooter className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t bg-white px-6 pt-4 pb-2 sm:flex-row sm:justify-between">

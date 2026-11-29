@@ -164,7 +164,7 @@ export default function PublicBudgetApproval({ slug }) {
                     <p className="font-medium">{item.name}{item.quantity > 1 ? ` × ${item.quantity}` : ""}</p>
                     {item.description ? <p className="mt-1 text-xs leading-5 text-[#7a6650]">{item.description}</p> : null}
                   </div>
-                  {item.unitPrice ? <p className="shrink-0 text-sm font-medium">{formatCurrency(item.unitPrice * (item.quantity || 1))}</p> : null}
+                  {item.unitPrice ? <p className={`shrink-0 text-sm font-medium ${item.unitPrice < 0 ? "text-emerald-700" : ""}`}>{item.unitPrice < 0 ? "− " : ""}{formatCurrency(Math.abs(item.unitPrice * (item.quantity || 1)))}</p> : null}
                 </div>
               ))}
             </div>
@@ -172,8 +172,18 @@ export default function PublicBudgetApproval({ slug }) {
 
           <div className="mt-5 flex items-end justify-between rounded-2xl bg-[#1b1610] px-5 py-4 text-white">
             <span className="text-sm text-white/70">Investimento total</span>
-            <span className="text-3xl font-semibold" style={SERIF}>{formatCurrency(snap.total)}</span>
+            <span className="text-right">
+              {Number(snap.originalTotal) > Number(snap.total) ? (
+                <span className="block text-sm text-white/60">de <span className="line-through">{formatCurrency(snap.originalTotal)}</span> por</span>
+              ) : null}
+              <span className="text-3xl font-semibold" style={SERIF}>{formatCurrency(snap.total)}</span>
+            </span>
           </div>
+          {Number(snap.originalTotal) > Number(snap.total) ? (
+            <p className="mt-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-center text-sm font-medium text-emerald-800">
+              🎉 Você economiza {formatCurrency(snap.originalTotal - snap.total)} ({Math.round(((snap.originalTotal - snap.total) / snap.originalTotal) * 100)}% de desconto)
+            </p>
+          ) : null}
 
           <dl className="mt-5 space-y-3 text-sm">
             {snap.paymentTerms ? (<div><dt className="font-semibold">Pagamento</dt><dd className="mt-0.5 text-[#4a4036]">{snap.paymentTerms}</dd></div>) : null}
