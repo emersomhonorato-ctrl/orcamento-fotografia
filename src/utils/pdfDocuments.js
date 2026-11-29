@@ -709,7 +709,17 @@ export function generateBudgetPDF(record = {}, settings = {}) {
   });
   const notes = noteParts.join("\n");
   const conditions = [["Forma de pagamento", paymentText], ["Entrega", deliveryText], ["Observações", notes]];
-  totalBox(doc, layout, "Investimento total", formatCurrency(total));
+  const originalTotal = items
+    .filter((item) => item.type !== "Desconto" && Number(item.quantity || 0) * Number(item.unitPrice || 0) > 0)
+    .reduce((sum, item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0), 0);
+  const savings = originalTotal - total;
+  totalBox(
+    doc,
+    layout,
+    "Investimento total",
+    formatCurrency(total),
+    savings > 0.009 ? `De ${formatCurrency(originalTotal)} • você economiza ${formatCurrency(savings)}` : "",
+  );
 
   // Condições em largura total, para nada ficar espremido ou cortado
   if (conditions.some(([, text]) => has(text))) {

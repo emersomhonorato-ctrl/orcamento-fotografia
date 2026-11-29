@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applySpecialDiscount, isSpecialDiscountItem } from "@/lib/specialDiscount";
 import { lazyComRecarga } from "@/lib/lazyComRecarga";
 import { AlertTriangle, Ban, Bell, Briefcase, CalendarClock, CalendarDays, Camera, ChevronDown, ChevronLeft, ChevronRight, CheckCircle2, Copy, Gift, Clock3, FileText, Image as ImageIcon, Mail, MapPin, Pencil, Phone, Plus, RotateCcw, Save, Search, Send, Trash2, User, Wallet, X, Receipt, TrendingUp, Menu } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1861,7 +1862,7 @@ export default function App() {
       return;
     }
 
-    const items = applyReferralDiscount(normalizeItems(form.items || []), form);
+    const items = applySpecialDiscount(applyReferralDiscount(normalizeItems(form.items || []).filter((item) => !isSpecialDiscountItem(item)), form), form);
     const totalFromItems = getItemsTotal(items);
     const recordType = deriveRecordType(form);
     const statusOptions = getStatusOptions(recordType);
@@ -2785,6 +2786,17 @@ export default function App() {
                 {record.budgetDescription}
               </p>
             ) : null}
+            {(() => {
+              const discountItem = (record.items || []).find((item) => item.id === "desconto-especial");
+              if (!discountItem) return null;
+              const savings = Math.abs(Number(discountItem.unitPrice || 0) * Number(discountItem.quantity || 1));
+              return (
+                <p className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  🏷️ <b>Desconto especial de {formatCurrency(savings)}</b> (de {formatCurrency(Number(record.computedAmount || record.amount || 0) + savings)} por {formatCurrency(record.computedAmount || record.amount || 0)})
+                  {record.specialDiscount?.reason ? <> • <span className="italic">motivo: {record.specialDiscount.reason}</span></> : null}
+                </p>
+              );
+            })()}
             {budgetShares[record.id] ? (
               <p className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${budgetShares[record.id].status === "recusado" ? "bg-slate-100 text-slate-600" : budgetShares[record.id].views > 0 ? "bg-emerald-50 text-emerald-700" : "bg-sky-50 text-sky-700"}`}>
                 {budgetShares[record.id].status === "recusado"
