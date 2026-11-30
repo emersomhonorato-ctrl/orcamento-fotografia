@@ -108,7 +108,7 @@ function useHoldToSee(enabled) {
   return [enabled && !holding, handlers];
 }
 
-function Photo({ photo, size, className, alt, watermark = "", framed = false, hold = false, holdHint = false }) {
+function Photo({ photo, size, className, alt, watermark = "", framed = false, hold = false, holdHint = false, maxHeight = 0 }) {
   const [src, setSrc] = useState(thumbUrl(photo.id, size));
   const [blurred, holdHandlers] = useHoldToSee(hold);
   const image = (
@@ -121,7 +121,7 @@ function Photo({ photo, size, className, alt, watermark = "", framed = false, ho
       draggable={false}
       onContextMenu={blockEvent}
       onDragStart={blockEvent}
-      style={{ ...noSave, filter: blurred ? "blur(16px)" : "none", transform: blurred ? "scale(1.06)" : undefined, transition: "filter 120ms ease-out" }}
+      style={{ ...noSave, ...(maxHeight ? { maxHeight } : null), filter: blurred ? "blur(16px)" : "none", transform: blurred ? "scale(1.06)" : undefined, transition: "filter 120ms ease-out" }}
       onError={() => setSrc((current) => (current.includes("lh3.") ? current : altThumbUrl(photo.id, size)))}
       className={className}
     />
@@ -400,6 +400,19 @@ export default function PublicPhotoSelection({ slug }) {
   const wa = (text) => `https://api.whatsapp.com/send?phone=${STUDIO_WHATSAPP}&text=${encodeURIComponent(text)}`;
   const first = String(data?.client_name || "").trim().split(/\s+/)[0];
   // Fotos desfocadas até o cliente segurar (dificulta print). Pode ser desligado por galeria
+  // Altura livre para a foto aberta (descontando os botões e o "Revelar esta foto"), para a foto caber inteira, sem corte
+  const viewerAreaRef = useRef(null);
+  const [viewerAreaH, setViewerAreaH] = useState(0);
+  const viewerOpen = viewer !== null && viewer !== undefined && viewer >= 0;
+  useEffect(() => {
+    const el = viewerAreaRef.current;
+    if (!viewerOpen || !el || typeof ResizeObserver === "undefined") return undefined;
+    const update = () => setViewerAreaH(Math.floor(el.clientHeight));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [viewerOpen]);
   const [protectSetting, setProtectSetting] = useState(true);
   useEffect(() => {
     let alive = true;
@@ -607,6 +620,7 @@ export default function PublicPhotoSelection({ slug }) {
             <button type="button" onClick={() => closeViewer()} className="rounded-full px-3 py-1.5 text-lg hover:bg-white/10" aria-label="Fechar">✕</button>
           </div>
           <div
+            ref={viewerAreaRef}
             className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-2"
             style={{ touchAction: "pan-y pinch-zoom" }}
             onTouchStart={(event) => {
@@ -636,7 +650,7 @@ export default function PublicPhotoSelection({ slug }) {
             onTouchCancel={() => { swipe.current = null; setDragX(0); }}
           >
             <div className="flex max-h-full max-w-full items-center justify-center" style={{ transform: `translateX(${dragX}px)`, transition: dragX ? "none" : "transform 200ms ease-out" }}>
-              <Photo key={current.id} photo={current} size={1200} watermark={watermarkText} framed hold={protectPhotos} holdHint className="max-h-[calc(100vh-11rem)] max-w-full object-contain" />
+              <Photo key={current.id} photo={current} size={1200} watermark={watermarkText} framed hold={protectPhotos} holdHint maxHeight={viewerAreaH ? viewerAreaH - 12 : 0} className="max-h-[calc(100vh-11rem)] max-w-full object-contain" />
             </div>
             {viewer > 0 ? <button type="button" onClick={() => setViewer(viewer - 1)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-4 py-3 text-2xl hover:bg-white/20" aria-label="Anterior">‹</button> : null}
             {viewer < visible.length - 1 ? <button type="button" onClick={() => setViewer(viewer + 1)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 px-4 py-3 text-2xl hover:bg-white/20" aria-label="Próxima">›</button> : null}
