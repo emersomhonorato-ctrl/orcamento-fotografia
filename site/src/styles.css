@@ -1767,3 +1767,70 @@ textarea {
     width: calc(100% - 2.5rem);
   }
 }
+
+/* ===== Pré-wedding e ensaios ===== */
+.ensaios {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1rem 0 5rem;
+}
+
+.ensaios-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: end;
+  margin-bottom: 2rem;
+}
+
+.ensaios-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 3.4vw, 3.2rem);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+.ensaios-head > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.ensaios-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.ensaios-item {
+  aspect-ratio: 3 / 2;
+}
+
+.ensaios-cta {
+  margin-top: 1.6rem;
+}
+
+@media (max-width: 920px) {
+  .ensaios-head {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ensaios {
+    width: calc(100% - 2.5rem);
+  }
+
+  .ensaios-strip {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  .ensaios-item {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+}

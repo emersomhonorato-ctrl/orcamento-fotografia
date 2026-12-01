@@ -45,6 +45,16 @@ export const galleryPhotos = [
   { src: "/images/galeria/12-casal-praia.jpg", tag: "Ensaio", alt: "Casal abraçado entre pedras na praia" },
 ];
 
+// Bloco "Pré-wedding e ensaios"
+export const ensaioPhotos = [
+  { src: "/images/ensaios/01-pier.jpg", tag: "Pré-wedding", alt: "Casal se beijando em um píer, em preto e branco" },
+  { src: "/images/ensaios/05-por-do-sol.jpg", tag: "Pôr do sol", alt: "Casal dançando na praia ao pôr do sol" },
+  { src: "/images/ensaios/03-abraco.jpg", tag: "Ensaio", alt: "Casal abraçado perto de um lago" },
+  { src: "/images/ensaios/02-campo-carro.jpg", tag: "Na serra", alt: "Casal no muro de pedra com carro antigo vermelho" },
+  { src: "/images/ensaios/04-eolicas.jpg", tag: "No campo", alt: "Casal de mãos dadas no campo com torres eólicas" },
+  { src: "/images/ensaios/06-bicicleta.jpg", tag: "Com o pet", alt: "Casal com o cachorrinho na cesta da bicicleta" },
+];
+
 export const defaultContent = {
   brandName: "Emerson Honorato Retratos",
   brandInitial: "E",
@@ -101,6 +111,9 @@ export const defaultContent = {
   whatsappUrl: "https://wa.me/5548999652317",
   instagramUrl: "https://instagram.com/emersonhonoratoretratos",
   heroUrgency: "",
+  ensaiosTitle: "Pré-wedding e ensaios de casal",
+  ensaiosText:
+    "Um ensaio antes do casamento para vocês se acostumarem com a câmera, rirem juntos e ganharem fotos lindas para o save the date, o convite e a decoração da festa.",
   aboutTitle: "Prazer, somos Emerson, Isabel e Eloá Honorato",
   aboutText:
     "Fotografamos histórias desde 2010 e já são mais de 800 eventos registrados, sempre juntos. Em cada um, o mesmo cuidado: deixar todo mundo à vontade, enxergar a beleza de cada pessoa e entregar memórias que emocionam por muitos anos.",
@@ -212,6 +225,13 @@ export const fieldGroups = [
       ["contactText", "Texto do contato"],
       ["whatsappUrl", "Link do WhatsApp"],
       ["instagramUrl", "Link do Instagram"],
+    ],
+  },
+  {
+    title: "Pré-wedding e ensaios",
+    fields: [
+      ["ensaiosTitle", "Título"],
+      ["ensaiosText", "Texto"],
     ],
   },
   {
