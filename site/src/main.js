@@ -196,6 +196,7 @@ const renderLanding = (content) => `
       <nav class="nav">
         <a href="#depoimentos">Depoimentos</a>
         <a href="#galeria">Galeria</a>
+        <a href="#quem-somos">Quem somos</a>
         <a href="#processo">Como funciona</a>
         ${state.campaign ? `<a href="#agendar">Natal</a>` : ""}
         <a class="nav-cta" href="#contato">Consultar data</a>
@@ -325,6 +326,25 @@ const renderLanding = (content) => `
         <img alt="" />
         <button type="button" class="lightbox-next" aria-label="Próxima">›</button>
       </div>
+
+      <section class="about" id="quem-somos">
+        <div class="about-photo reveal">
+          <img src="/images/quem-somos.jpg" alt="Emerson, Isabel e Eloá Honorato no estúdio" loading="lazy" decoding="async" />
+        </div>
+        <div class="about-copy reveal">
+          <p class="eyebrow">Quem somos</p>
+          <h2>${escapeHtml(content.aboutTitle)}</h2>
+          <p class="about-text">${escapeHtml(content.aboutText)}</p>
+          <ul class="about-points">
+            ${[content.aboutPointOne, content.aboutPointTwo, content.aboutPointThree]
+              .filter(Boolean)
+              .map((item) => `<li>${escapeHtml(item)}</li>`)
+              .join("")}
+          </ul>
+          ${content.aboutSignature ? `<p class="about-signature">${escapeHtml(content.aboutSignature)}</p>` : ""}
+          <a class="button button-primary" href="#contato">Consultar minha data</a>
+        </div>
+      </section>
 
       <section class="portfolio" id="ensaios">
         <div class="section-heading reveal">

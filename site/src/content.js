@@ -101,6 +101,13 @@ export const defaultContent = {
   whatsappUrl: "https://wa.me/5548999652317",
   instagramUrl: "https://instagram.com/emersonhonoratoretratos",
   heroUrgency: "",
+  aboutTitle: "Prazer, somos Emerson, Isabel e Eloá Honorato",
+  aboutText:
+    "Fotografamos histórias desde 2010 e já são mais de 800 eventos registrados, sempre juntos. Em cada um, o mesmo cuidado: deixar todo mundo à vontade, enxergar a beleza de cada pessoa e entregar memórias que emocionam por muitos anos.",
+  aboutPointOne: "Desde 2010 fotografando casamentos e ensaios",
+  aboutPointTwo: "Estúdio próprio em Siderópolis, SC",
+  aboutPointThree: "Atendimento próximo, do primeiro contato à entrega",
+  aboutSignature: "Emerson e Isabel Honorato",
   faqTitle: "Perguntas frequentes",
   faqOneQ: "Como faço para reservar a minha data?",
   faqOneA:
@@ -205,6 +212,17 @@ export const fieldGroups = [
       ["contactText", "Texto do contato"],
       ["whatsappUrl", "Link do WhatsApp"],
       ["instagramUrl", "Link do Instagram"],
+    ],
+  },
+  {
+    title: "Quem somos",
+    fields: [
+      ["aboutTitle", "Título"],
+      ["aboutText", "Texto"],
+      ["aboutPointOne", "Destaque 1"],
+      ["aboutPointTwo", "Destaque 2"],
+      ["aboutPointThree", "Destaque 3"],
+      ["aboutSignature", "Assinatura"],
     ],
   },
   {
