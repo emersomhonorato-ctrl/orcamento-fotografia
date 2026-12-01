@@ -1,6 +1,6 @@
 import "./styles.css";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import { defaultContent, fieldGroups, imageAssets, imageConfigs } from "./content.js";
+import { defaultContent, fieldGroups, galleryPhotos, imageAssets, imageConfigs } from "./content.js";
 
 const LANDING_SLUG = "main";
 
@@ -306,45 +306,25 @@ const renderLanding = (content) => `
           <h2>Momentos reais de casamentos</h2>
         </div>
 
-        <div class="gallery-grid">
-          <article class="gallery-card gallery-card-tall reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryVows", imageAssets.galleryVows),
-              getImagePosition(content, "imageGalleryVowsPosition"),
-              getImageZoom(content, "imageGalleryVowsZoom"),
-            )}
-            <span>Votos</span>
-            <h3>O olhar no momento do sim.</h3>
-          </article>
-          <article class="gallery-card reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryCeremony", imageAssets.galleryCeremony),
-              getImagePosition(content, "imageGalleryCeremonyPosition"),
-              getImageZoom(content, "imageGalleryCeremonyZoom"),
-            )}
-            <span>Cerimônia</span>
-            <h3>A entrada mais esperada do dia.</h3>
-          </article>
-          <article class="gallery-card reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryBride", imageAssets.galleryBride),
-              getImagePosition(content, "imageGalleryBridePosition"),
-              getImageZoom(content, "imageGalleryBrideZoom"),
-            )}
-            <span>Retratos</span>
-            <h3>Naturais, sem poses forçadas.</h3>
-          </article>
-          <article class="gallery-card gallery-card-wide reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryExit", imageAssets.galleryExit),
-              getImagePosition(content, "imageGalleryExitPosition"),
-              getImageZoom(content, "imageGalleryExitZoom"),
-            )}
-            <span>Celebração</span>
-            <h3>Família, abraços e emoção.</h3>
-          </article>
+        <div class="photo-wall">
+          ${galleryPhotos
+            .map(
+              (photo, index) => `
+          <button type="button" class="photo-wall-item reveal${[0, 3, 6, 9].includes(index) ? " photo-wall-big" : ""}" data-lightbox="${index}">
+            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" />
+            <span>${escapeHtml(photo.tag)}</span>
+          </button>`,
+            )
+            .join("")}
         </div>
       </section>
+
+      <div class="lightbox" id="lightbox" hidden>
+        <button type="button" class="lightbox-close" aria-label="Fechar">×</button>
+        <button type="button" class="lightbox-prev" aria-label="Anterior">‹</button>
+        <img alt="" />
+        <button type="button" class="lightbox-next" aria-label="Próxima">›</button>
+      </div>
 
       <section class="portfolio" id="ensaios">
         <div class="section-heading reveal">
@@ -1220,6 +1200,44 @@ const renderApp = () => {
   activateReveal();
   bindLandingEvents();
 };
+
+// Galeria: abrir foto em tela cheia
+let lightboxIndex = 0;
+const showLightbox = (index) => {
+  const box = document.querySelector("#lightbox");
+  if (!box) return;
+  lightboxIndex = (index + galleryPhotos.length) % galleryPhotos.length;
+  const photo = galleryPhotos[lightboxIndex];
+  const img = box.querySelector("img");
+  img.src = photo.src;
+  img.alt = photo.alt;
+  box.hidden = false;
+  document.body.style.overflow = "hidden";
+};
+const hideLightbox = () => {
+  const box = document.querySelector("#lightbox");
+  if (box) box.hidden = true;
+  document.body.style.overflow = "";
+};
+document.addEventListener("click", (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target) return;
+  const item = target.closest("[data-lightbox]");
+  if (item) {
+    showLightbox(Number(item.getAttribute("data-lightbox")));
+    return;
+  }
+  if (target.closest(".lightbox-next")) showLightbox(lightboxIndex + 1);
+  else if (target.closest(".lightbox-prev")) showLightbox(lightboxIndex - 1);
+  else if (target.closest(".lightbox-close") || target.id === "lightbox") hideLightbox();
+});
+document.addEventListener("keydown", (event) => {
+  const box = document.querySelector("#lightbox");
+  if (!box || box.hidden) return;
+  if (event.key === "Escape") hideLightbox();
+  if (event.key === "ArrowRight") showLightbox(lightboxIndex + 1);
+  if (event.key === "ArrowLeft") showLightbox(lightboxIndex - 1);
+});
 
 const init = async () => {
   renderApp();
