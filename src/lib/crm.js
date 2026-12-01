@@ -28,3 +28,11 @@ export function etapaAutomatica(registros = []) {
 
 // Tarefas pendentes para hoje ou atrasadas
 export const tarefasParaHoje = (crm) => (crm?.tasks || []).filter((t) => !t.done && t.due && t.due <= hojeISO());
+
+// "Como conheceu" do pedido de orçamento → origem do cliente no CRM
+export function origemDoPedido(comoConheceu) {
+  const texto = String(comoConheceu || "").trim();
+  if (!texto) return "";
+  if (texto === "Já sou cliente") return "Já é cliente";
+  return SOURCES.includes(texto) ? texto : "";
+}
