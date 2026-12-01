@@ -1121,3 +1121,76 @@ textarea {
     bottom: 4.95rem;
   }
 }
+
+/* Campanha de ensaios (vem do app) */
+.campaign {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 5rem 0 2rem;
+}
+
+.campaign-subtitle {
+  max-width: 36rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.campaign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-top: 2.4rem;
+}
+
+.campaign-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgba(43, 28, 18, 0.08);
+  text-decoration: none;
+  color: var(--text);
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.campaign-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+
+.campaign-card strong {
+  font-family: var(--serif);
+  font-size: 3rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.campaign-card span {
+  color: var(--muted);
+}
+
+.campaign-card em {
+  margin-top: 0.8rem;
+  font-style: normal;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+}
+
+.campaign-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+
+.campaign-footer p {
+  margin: 0;
+  color: var(--muted);
+}
