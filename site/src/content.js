@@ -27,38 +27,22 @@ export const imageConfigs = [
     zoomKey: "imageHeroCoupleZoom",
     previewClass: "image-preview-wide",
   },
-  {
-    key: "imageGalleryVows",
-    label: "Galeria votos",
-    fallback: imageAssets.galleryVows,
-    positionKey: "imageGalleryVowsPosition",
-    zoomKey: "imageGalleryVowsZoom",
-    previewClass: "image-preview-gallery-tall",
-  },
-  {
-    key: "imageGalleryCeremony",
-    label: "Galeria preparação",
-    fallback: imageAssets.galleryCeremony,
-    positionKey: "imageGalleryCeremonyPosition",
-    zoomKey: "imageGalleryCeremonyZoom",
-    previewClass: "image-preview-gallery",
-  },
-  {
-    key: "imageGalleryBride",
-    label: "Galeria retratos",
-    fallback: imageAssets.galleryBride,
-    positionKey: "imageGalleryBridePosition",
-    zoomKey: "imageGalleryBrideZoom",
-    previewClass: "image-preview-gallery",
-  },
-  {
-    key: "imageGalleryExit",
-    label: "Galeria celebração",
-    fallback: imageAssets.galleryExit,
-    positionKey: "imageGalleryExitPosition",
-    zoomKey: "imageGalleryExitZoom",
-    previewClass: "image-preview-gallery-wide",
-  },
+];
+
+// Galeria principal do site (fotos em public/images/galeria)
+export const galleryPhotos = [
+  { src: "/images/galeria/01-preparacao.jpg", tag: "Preparação", alt: "Noiva sorrindo no carro a caminho da cerimônia" },
+  { src: "/images/galeria/03-igreja.jpg", tag: "Cerimônia", alt: "Entrada da noiva na igreja vista do alto" },
+  { src: "/images/galeria/05-olhar.jpg", tag: "O olhar", alt: "Noivo olhando para a noiva no altar" },
+  { src: "/images/galeria/04-entrada.jpg", tag: "Entrada", alt: "Noiva entrando de braço dado, sorrindo" },
+  { src: "/images/galeria/08-emocao.jpg", tag: "Emoção", alt: "Noiva emocionada abraçada a uma amiga" },
+  { src: "/images/galeria/02-madrinhas.jpg", tag: "Madrinhas", alt: "Noiva e madrinhas segurando o buquê" },
+  { src: "/images/galeria/06-altar.jpg", tag: "No altar", alt: "Noivo beijando a mão da noiva no altar" },
+  { src: "/images/galeria/07-pajens.jpg", tag: "Detalhes", alt: "Pajem e daminha olhando a cerimônia" },
+  { src: "/images/galeria/09-saida.jpg", tag: "Saída", alt: "Saída dos noivos com chuva de arroz" },
+  { src: "/images/galeria/10-danca.jpg", tag: "Festa", alt: "Noivos dançando abraçados na festa" },
+  { src: "/images/galeria/11-casal-noite.jpg", tag: "O casal", alt: "Casal sorrindo sob luzes à noite" },
+  { src: "/images/galeria/12-casal-praia.jpg", tag: "Ensaio", alt: "Casal abraçado entre pedras na praia" },
 ];
 
 export const defaultContent = {
