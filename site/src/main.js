@@ -213,6 +213,7 @@ const renderLanding = (content) => `
             <a class="button button-primary" href="#contato">${escapeHtml(content.primaryCta)}</a>
             <a class="button button-secondary" href="#ensaios">${escapeHtml(content.secondaryCta)}</a>
           </div>
+          ${content.heroUrgency ? `<p class="hero-urgency"><span></span>${escapeHtml(content.heroUrgency)}</p>` : ""}
 
           <div class="hero-metrics">
             <div>
@@ -372,6 +373,31 @@ const renderLanding = (content) => `
 
       ${renderCampaign(state.campaign)}
 
+      <section class="faq" id="duvidas">
+        <div class="section-heading reveal">
+          <p class="eyebrow">Dúvidas</p>
+          <h2>${escapeHtml(content.faqTitle)}</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item reveal">
+            <summary>${escapeHtml(content.faqOneQ)}</summary>
+            <p>${escapeHtml(content.faqOneA)}</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>${escapeHtml(content.faqTwoQ)}</summary>
+            <p>${escapeHtml(content.faqTwoA)}</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>${escapeHtml(content.faqThreeQ)}</summary>
+            <p>${escapeHtml(content.faqThreeA)}</p>
+          </details>
+          <details class="faq-item reveal">
+            <summary>${escapeHtml(content.faqFourQ)}</summary>
+            <p>${escapeHtml(content.faqFourA)}</p>
+          </details>
+        </div>
+      </section>
+
       <section class="contact reveal" id="contato">
         <div>
           <p class="eyebrow">Contato</p>
@@ -384,17 +410,22 @@ const renderLanding = (content) => `
         </div>
 
         <form class="contact-card" id="contact-briefing-form">
+          <p class="contact-card-title contact-card-span-2">Consulte a disponibilidade da sua data</p>
           <label>
-            Nome
-            <input name="name" type="text" placeholder="Seu nome" required />
+            Nome e sobrenome
+            <input name="name" type="text" placeholder="Seu nome" autocomplete="name" required />
           </label>
           <label>
-            Telefone
-            <input name="phone" type="tel" placeholder="(48) 99999-9999" required />
+            WhatsApp
+            <input name="phone" type="tel" placeholder="(48) 99999-9999" autocomplete="tel" required />
           </label>
           <label>
             E-mail
-            <input name="email" type="email" placeholder="nome@exemplo.com" required />
+            <input name="email" type="email" placeholder="nome@exemplo.com" autocomplete="email" required />
+          </label>
+          <label>
+            Data do evento
+            <input name="eventDate" type="date" required />
           </label>
           <label class="contact-card-span-2">
             Tipo de trabalho
@@ -407,28 +438,34 @@ const renderLanding = (content) => `
               <option value="Elopement wedding">Elopement wedding</option>
             </select>
           </label>
-          <label>
-            Data do evento
-            <input name="eventDate" type="date" required />
-          </label>
-          <label>
-            Local do evento
-            <input name="eventLocation" type="text" placeholder="Cidade, espaço ou igreja" required />
-          </label>
-          <label>
-            Quantidade de convidados
-            <input name="guestCount" type="number" min="1" step="1" placeholder="Ex.: 120" required />
-          </label>
-          <label class="contact-card-span-2">
-            Mensagem
-            <textarea name="message" rows="4" placeholder="Conte um pouco sobre o casamento, o local e o que vocês desejam registrar." required></textarea>
-          </label>
+          <details class="contact-more contact-card-span-2">
+            <summary>Quer contar mais? (opcional)</summary>
+            <div class="contact-more-fields">
+              <label>
+                Local do evento
+                <input name="eventLocation" type="text" placeholder="Cidade, espaço ou igreja" />
+              </label>
+              <label>
+                Quantidade de convidados
+                <input name="guestCount" type="number" min="1" step="1" placeholder="Ex.: 120" />
+              </label>
+              <label class="contact-card-span-2">
+                Mensagem
+                <textarea name="message" rows="3" placeholder="Conte um pouco sobre o casamento e o que vocês desejam registrar."></textarea>
+              </label>
+            </div>
+          </details>
           <p class="contact-form-status contact-card-span-2" id="contact-form-status"></p>
           <button class="button button-primary contact-card-submit" type="submit">Consultar disponibilidade</button>
+          <p class="contact-trust contact-card-span-2">Sem compromisso. A resposta chega pelo seu WhatsApp.</p>
         </form>
       </section>
     </main>
 
+    <nav class="mobile-cta" aria-label="Contato rápido">
+      <a class="mobile-cta-main" href="#contato">Consultar minha data</a>
+      <a class="mobile-cta-wa" href="${escapeHtml(content.whatsappUrl)}" target="_blank" rel="noreferrer">WhatsApp</a>
+    </nav>
     <a class="floating-whatsapp" href="${escapeHtml(
       content.whatsappUrl,
     )}" target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp">
@@ -1065,17 +1102,16 @@ const bindLandingEvents = () => {
     const status = document.querySelector("#contact-form-status");
     const submitButton = briefingForm.querySelector('button[type="submit"]');
 
+    const dateLabel = eventDate ? eventDate.split("-").reverse().join("/") : "";
     const text = [
-      "Olá, Emerson. Vim pela landing e quero enviar um briefing.",
+      "Olá, Emerson! Vim pelo site e quero consultar a disponibilidade da minha data.",
       `Nome: ${name}`,
-      `Telefone: ${phone}`,
-      `E-mail: ${email}`,
-      `Tipo de trabalho: ${eventType}`,
-      `Data do evento: ${eventDate}`,
-      `Local do evento: ${eventLocation}`,
-      `Quantidade de convidados: ${guestCount}`,
-      `Mensagem: ${message}`,
-    ].join("\n");
+      `Tipo: ${eventType}`,
+      `Data: ${dateLabel}`,
+      eventLocation ? `Local: ${eventLocation}` : "",
+      guestCount ? `Convidados: ${guestCount}` : "",
+      message ? `Mensagem: ${message}` : "",
+    ].filter(Boolean).join("\n");
 
     const openWhatsapp = (statusMessage) => {
       const whatsappUrl = new URL(state.content.whatsappUrl);
