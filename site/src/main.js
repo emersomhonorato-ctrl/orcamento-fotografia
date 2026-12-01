@@ -255,19 +255,48 @@ const renderLanding = (content) => `
       </section>
 
       <section class="social-proof" id="depoimentos">
-        <div class="section-heading reveal">
-          <p class="eyebrow">Depoimentos</p>
-          <h2>O que dizem os casais e famílias</h2>
+        <div class="social-proof-head reveal">
+          <div class="section-heading">
+            <p class="eyebrow">Depoimentos</p>
+            <h2>O que dizem os casais e famílias</h2>
+          </div>
+          ${content.googleRating ? `<a class="google-badge" href="${escapeHtml(content.googleUrl || "#")}" target="_blank" rel="noreferrer">
+            <strong>${escapeHtml(content.googleRating)}</strong>
+            <span class="google-badge-stars">★★★★★</span>
+            <span>${escapeHtml(content.googleCount)} avaliações no Google</span>
+          </a>` : ""}
         </div>
         <div class="testimonials">
-          <article class="testimonial reveal">
+          ${content.testimonialOne ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
             <p>"${escapeHtml(content.testimonialOne)}"</p>
             <span>${escapeHtml(content.testimonialOneAuthor)}</span>
-          </article>
-          <article class="testimonial reveal">
+          </article>` : ""}
+          ${content.testimonialTwo ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
             <p>"${escapeHtml(content.testimonialTwo)}"</p>
             <span>${escapeHtml(content.testimonialTwoAuthor)}</span>
-          </article>
+          </article>` : ""}
+          ${content.testimonialThree ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
+            <p>"${escapeHtml(content.testimonialThree)}"</p>
+            <span>${escapeHtml(content.testimonialThreeAuthor)}</span>
+          </article>` : ""}
+          ${content.testimonialFour ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
+            <p>"${escapeHtml(content.testimonialFour)}"</p>
+            <span>${escapeHtml(content.testimonialFourAuthor)}</span>
+          </article>` : ""}
+          ${content.testimonialFive ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
+            <p>"${escapeHtml(content.testimonialFive)}"</p>
+            <span>${escapeHtml(content.testimonialFiveAuthor)}</span>
+          </article>` : ""}
+          ${content.testimonialSix ? `<article class="testimonial reveal">
+            <div class="testimonial-stars" aria-label="5 estrelas">★★★★★</div>
+            <p>"${escapeHtml(content.testimonialSix)}"</p>
+            <span>${escapeHtml(content.testimonialSixAuthor)}</span>
+          </article>` : ""}
         </div>
       </section>
 
