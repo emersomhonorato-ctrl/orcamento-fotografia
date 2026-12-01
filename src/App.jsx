@@ -101,7 +101,7 @@ const CarrosselAlbumPanel = lazyComRecarga(() => import("@/components/CarrosselA
 const AlbumsPanel = lazyComRecarga(() => import("@/components/album/AlbumsPanel"));
 const CrmPanel = lazyComRecarga(() => import("@/components/crm/CrmPanel"));
 import { TarefasLista } from "@/components/crm/Tasks";
-import { tarefasParaHoje } from "@/lib/crm";
+import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
 
 const SEARCH_TABS = ["agenda"];
 const AUTH_ENABLED = String(import.meta.env.VITE_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
@@ -1166,6 +1166,7 @@ export default function App() {
       if (!pending.length) return current;
 
       const clientsList = [...(current.clients || [])];
+      const leads = { ...(current.crm?.leads || {}) };
       pending.forEach((request) => {
         imported.add(request.id);
         const email = String(request.email || "").trim().toLowerCase();
@@ -1185,7 +1186,7 @@ export default function App() {
           return;
         }
 
-        clientsList.push(normalizeClient({
+        const newClient = normalizeClient({
           name: String(request.name).trim(),
           birthDate: request.birth_date || "",
           marketingOptIn: typeof request.marketing_opt_in === "boolean" ? request.marketing_opt_in : null,
@@ -1199,12 +1200,19 @@ export default function App() {
             request.service ? `Interesse: ${request.service}${request.event_date ? ` (${request.event_date.split("-").reverse().join("/")})` : ""}.` : "",
             request.how_found ? `Conheceu por: ${request.how_found}${request.referred_by ? ` (${request.referred_by})` : ""}.` : "",
           ].filter(Boolean).join(" "),
-        }));
+        });
+        clientsList.push(newClient);
+        // No CRM: entra como "Novo contato", com a origem que a pessoa marcou (ex.: Site)
+        const origem = origemDoPedido(request.how_found);
+        if (origem && !leads[newClient.id]) {
+          leads[newClient.id] = { stage: "novo", tags: [], source: origem, lostReason: "", updatedAt: new Date().toISOString() };
+        }
       });
 
       return normalizeAppState({
         ...current,
         clients: clientsList,
+        crm: { ...(current.crm || {}), leads },
         settings: { ...current.settings, importedRequestIds: Array.from(imported).slice(-500) },
       });
     });

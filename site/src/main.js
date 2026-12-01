@@ -1259,39 +1259,41 @@ const bindLandingEvents = () => {
 
     try {
       if (status) {
-        status.textContent = "Enviando para o CRM e preparando o WhatsApp...";
+        status.textContent = "Enviando e preparando o WhatsApp...";
       }
 
       if (submitButton) {
         submitButton.setAttribute("disabled", "disabled");
       }
 
-      const leadResponse = await fetch("/api/hubspot-lead", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          phone,
-          email,
-          eventType,
-          eventDate,
-          eventLocation,
-          guestCount,
-          message,
-          source: "Landing Emerson Honorato Retratos",
-          pageUrl: window.location.href,
-        }),
-      });
+      // O contato vira um pedido no app (aparece em Pedidos e no CRM com origem "Site")
+      if (!supabaseConfigured) {
+        throw new Error("crm_submit_failed");
+      }
+      const payload = {
+        name: name.slice(0, 120),
+        whatsapp: phone.slice(0, 30),
+        email: email.toLowerCase().slice(0, 160),
+        service: eventType.slice(0, 80),
+        event_date: eventDate,
+        location: eventLocation.slice(0, 160) || null,
+        people: guestCount ? `${guestCount} convidados`.slice(0, 60) : null,
+        details: message.slice(0, 2000) || null,
+        how_found: "Site",
+      };
+      let { error: leadError } = await supabase.from("budget_requests").insert(payload);
+      // O app pede nome e sobrenome; se veio só o primeiro nome, salva mesmo assim
+      if (leadError && !/\S{2,}\s+\S{2,}/.test(payload.name)) {
+        ({ error: leadError } = await supabase.from("budget_requests").insert({ ...payload, name: `${payload.name} (Site)`.slice(0, 120) }));
+      }
 
-      if (!leadResponse.ok) {
+      if (leadError) {
         throw new Error("crm_submit_failed");
       }
 
-      openWhatsapp("Lead salvo no CRM. Abrindo WhatsApp...");
+      openWhatsapp("Recebemos seu contato. Abrindo WhatsApp...");
     } catch {
-      openWhatsapp("CRM indisponível agora. Abrindo WhatsApp mesmo assim...");
+      openWhatsapp("Abrindo WhatsApp...");
     } finally {
       if (submitButton) {
         submitButton.removeAttribute("disabled");
