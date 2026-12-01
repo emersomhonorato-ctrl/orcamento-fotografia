@@ -50,6 +50,21 @@ const fetchCampaign = async () => {
   }
 };
 
+// Conta a visita (só números por dia) para a aba Site do app
+const countVisit = () => {
+  if (!supabaseConfigured || window.location.hash === "#admin") return;
+  if (!/(^|\.)emersonhonoratoretratos\.com\.br$/.test(window.location.hostname)) return;
+  let isNew = true;
+  try {
+    const today = todayInBrazil();
+    isNew = window.localStorage.getItem("eh-site-visita") !== today;
+    window.localStorage.setItem("eh-site-visita", today);
+  } catch {
+    isNew = true;
+  }
+  supabase.rpc("site_hit", { p_new_visitor: isNew }).then(() => null, () => null);
+};
+
 const renderCampaign = (campaign) => {
   if (!campaign) return "";
   const packages = campaign.packages.filter((item) => item && Number(item.price) > 0);
@@ -1194,6 +1209,7 @@ const renderApp = () => {
 
 const init = async () => {
   renderApp();
+  countVisit();
   await Promise.all([fetchContent(), fetchSession(), fetchCampaign()]);
   renderApp();
 

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, ImageUp, RotateCcw, Save } from "lucide-react";
 import { supabase } from "@/supabase";
 import { Button } from "@/components/ui/button";
+import SiteNumeros from "@/components/SiteNumeros";
 import { defaultContent, fieldGroups, imageConfigs } from "../../site/src/content.js";
 
 const SITE_URL = "https://emersonhonoratoretratos.com.br";
@@ -118,7 +119,7 @@ function FotoCard({ config, conteudo, onChange }) {
 }
 
 // Aba "Site": edita os textos e as fotos de emersonhonoratoretratos.com.br
-export default function SiteEditor() {
+export default function SiteEditor({ clients = [], records = [], crm = {} }) {
   const [salvo, setSalvo] = useState(null); // conteúdo como está no ar
   const [conteudo, setConteudo] = useState(null);
   const [podeEditar, setPodeEditar] = useState(true);
@@ -199,6 +200,11 @@ export default function SiteEditor() {
           Este login não tem permissão para alterar o site. Dá para ver, mas o botão Salvar não vai funcionar.
         </p>
       ) : null}
+
+      <section>
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">Números do site</h3>
+        <SiteNumeros clients={clients} records={records} crm={crm} />
+      </section>
 
       <section>
         <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">Fotos</h3>

@@ -3574,7 +3574,7 @@ export default function App() {
           <TabsContent value="site" className="mt-6">
             <SafeSection name="Site">
               <Suspense fallback={<p className="py-10 text-center text-sm text-stone-500">Abrindo o site…</p>}>
-                {activeTab === "site" ? <SiteEditor /> : null}
+                {activeTab === "site" ? <SiteEditor clients={appState.clients || []} records={enrichedRecords} crm={appState.crm} /> : null}
               </Suspense>
             </SafeSection>
           </TabsContent>
