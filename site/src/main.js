@@ -1,6 +1,8 @@
 import "./styles.css";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import { defaultContent, fieldGroups, galleryPhotos, imageAssets, imageConfigs } from "./content.js";
+import { defaultContent, ensaioPhotos, fieldGroups, galleryPhotos, imageAssets, imageConfigs } from "./content.js";
+
+const allPhotos = [...galleryPhotos, ...ensaioPhotos];
 
 const LANDING_SLUG = "main";
 
@@ -196,6 +198,7 @@ const renderLanding = (content) => `
       <nav class="nav">
         <a href="#depoimentos">Depoimentos</a>
         <a href="#galeria">Galeria</a>
+        <a href="#pre-wedding">Pré-wedding</a>
         <a href="#quem-somos">Quem somos</a>
         <a href="#processo">Como funciona</a>
         ${state.campaign ? `<a href="#agendar">Natal</a>` : ""}
@@ -326,6 +329,30 @@ const renderLanding = (content) => `
         <img alt="" />
         <button type="button" class="lightbox-next" aria-label="Próxima">›</button>
       </div>
+
+      <section class="ensaios" id="pre-wedding">
+        <div class="ensaios-head reveal">
+          <div>
+            <p class="eyebrow">Antes do grande dia</p>
+            <h2>${escapeHtml(content.ensaiosTitle)}</h2>
+          </div>
+          <p>${escapeHtml(content.ensaiosText)}</p>
+        </div>
+        <div class="ensaios-strip">
+          ${ensaioPhotos
+            .map(
+              (photo, index) => `
+          <button type="button" class="photo-wall-item ensaios-item reveal" data-lightbox="${galleryPhotos.length + index}">
+            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" />
+            <span>${escapeHtml(photo.tag)}</span>
+          </button>`,
+            )
+            .join("")}
+        </div>
+        <div class="ensaios-cta reveal">
+          <a class="button button-primary" href="#contato" data-servico="Pré-wedding">Quero um pré-wedding</a>
+        </div>
+      </section>
 
       <section class="about" id="quem-somos">
         <div class="about-photo reveal">
@@ -1226,8 +1253,8 @@ let lightboxIndex = 0;
 const showLightbox = (index) => {
   const box = document.querySelector("#lightbox");
   if (!box) return;
-  lightboxIndex = (index + galleryPhotos.length) % galleryPhotos.length;
-  const photo = galleryPhotos[lightboxIndex];
+  lightboxIndex = (index + allPhotos.length) % allPhotos.length;
+  const photo = allPhotos[lightboxIndex];
   const img = box.querySelector("img");
   img.src = photo.src;
   img.alt = photo.alt;
@@ -1242,6 +1269,17 @@ const hideLightbox = () => {
 document.addEventListener("click", (event) => {
   const target = event.target instanceof Element ? event.target : null;
   if (!target) return;
+  const service = target.closest("[data-servico]");
+  if (service) {
+    const value = service.getAttribute("data-servico");
+    // a página pode se redesenhar ao trocar o endereço (#contato), então aplica logo depois
+    [0, 150, 400].forEach((delay) =>
+      window.setTimeout(() => {
+        const select = document.querySelector('#contact-briefing-form [name="eventType"]');
+        if (select && !select.value) select.value = value;
+      }, delay),
+    );
+  }
   const item = target.closest("[data-lightbox]");
   if (item) {
     showLightbox(Number(item.getAttribute("data-lightbox")));
