@@ -1500,3 +1500,83 @@ textarea {
     width: calc(100% - 2.5rem);
   }
 }
+
+/* ===== Prova social: depoimentos do Google ===== */
+.social-proof-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.social-proof-head .section-heading {
+  margin-bottom: 0;
+}
+
+.google-badge {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 0.6rem;
+  align-items: center;
+  padding: 0.8rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--panel);
+  box-shadow: 0 10px 30px rgba(43, 28, 18, 0.06);
+}
+
+.google-badge strong {
+  grid-row: span 2;
+  font-family: var(--serif);
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.google-badge-stars,
+.testimonial-stars {
+  color: #d4a017;
+  letter-spacing: 0.12em;
+}
+
+.google-badge span:last-child {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.social-proof .testimonials {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.social-proof .testimonial p {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.testimonial-stars {
+  margin-bottom: 0.6rem;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 920px) {
+  .social-proof .testimonials {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .social-proof .testimonials {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 0.8rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .social-proof .testimonial {
+    flex: 0 0 85%;
+    scroll-snap-align: start;
+  }
+}
