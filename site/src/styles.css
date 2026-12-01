@@ -1122,75 +1122,212 @@ textarea {
   }
 }
 
-/* Campanha de ensaios (vem do app) */
+/* ===== Etapa 1: organização (dez/2026) ===== */
+.social-proof {
+  width: min(1120px, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 1rem 0 4rem;
+}
+
+.social-proof .testimonials {
+  width: auto;
+  padding: 0;
+}
+
+/* Títulos mais largos e menores: menos linhas, menos espaço vazio */
+.section-heading h2,
+.contact h2 {
+  max-width: 22ch;
+  font-size: clamp(2rem, 3.4vw, 3.2rem);
+  line-height: 1.05;
+}
+
+.hero h1 {
+  font-size: clamp(2.6rem, 5vw, 4.6rem);
+  line-height: 1;
+}
+
+/* Textos sobre as fotos: curtos, legíveis e longe dos rostos */
+.photo-card::after,
+.gallery-card::before {
+  background: linear-gradient(180deg, transparent 50%, rgba(20, 12, 8, 0.78) 100%);
+}
+
+.photo-card h2,
+.gallery-card h3 {
+  max-width: 22rem;
+  font-family: var(--sans, inherit);
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.photo-card span,
+.gallery-card span {
+  margin-bottom: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.photo-card,
+.gallery-card {
+  padding: 1.25rem;
+}
+
+/* Menu: botão de destaque */
+.nav .nav-cta {
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  background: rgba(255, 244, 232, 0.95);
+  color: #241a14;
+  font-weight: 600;
+}
+
+.nav .nav-cta::after {
+  display: none;
+}
+
+/* Bloco do Natal, sem preços */
 .campaign {
   width: min(1120px, calc(100% - 2rem));
   margin: 0 auto;
-  padding: 5rem 0 2rem;
+  padding: 1rem 0 4rem;
+}
+
+.campaign-box {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 2rem;
+  align-items: center;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: 2rem;
+  color: #fff6ee;
+  background:
+    radial-gradient(circle at top right, rgba(255, 220, 190, 0.18), transparent 40%),
+    linear-gradient(135deg, #2a1d16, #4a2a1c);
+  box-shadow: var(--shadow);
+}
+
+.campaign-box .eyebrow {
+  color: #f0c9a8;
+}
+
+.campaign-box h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 500;
+  line-height: 1.05;
 }
 
 .campaign-subtitle {
-  max-width: 36rem;
   margin: 1rem 0 0;
-  color: var(--muted);
+  color: rgba(255, 246, 238, 0.8);
   line-height: 1.7;
 }
 
-.campaign-grid {
+.campaign-details {
+  margin: 1rem 0 0;
+  color: #f0c9a8;
+  font-size: 0.92rem;
+  letter-spacing: 0.04em;
+}
+
+.campaign-side {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-  margin-top: 2.4rem;
+  gap: 1.2rem;
 }
 
-.campaign-card {
+.campaign-packs {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 1.6rem;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  background: var(--panel);
-  box-shadow: 0 18px 50px rgba(43, 28, 18, 0.08);
-  text-decoration: none;
-  color: var(--text);
-  transition: transform 180ms ease, border-color 180ms ease;
+  gap: 0.8rem;
 }
 
-.campaign-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--accent);
+.campaign-pack {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  padding: 1rem 0.5rem;
+  border: 1px solid rgba(255, 246, 238, 0.2);
+  border-radius: 1.2rem;
+  background: rgba(255, 246, 238, 0.06);
 }
 
-.campaign-card strong {
+.campaign-pack strong {
   font-family: var(--serif);
-  font-size: 3rem;
+  font-size: 2.2rem;
   font-weight: 500;
   line-height: 1;
 }
 
-.campaign-card span {
-  color: var(--muted);
+.campaign-pack span {
+  font-size: 0.8rem;
+  color: rgba(255, 246, 238, 0.75);
 }
 
-.campaign-card em {
-  margin-top: 0.8rem;
-  font-style: normal;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--accent-dark);
+.campaign-box .button-primary {
+  justify-content: center;
+  background: #fff4e8;
+  color: #241a14;
 }
 
-.campaign-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.6rem;
+@media (max-width: 920px) {
+  .campaign-box {
+    grid-template-columns: 1fr;
+  }
 }
 
-.campaign-footer p {
-  margin: 0;
-  color: var(--muted);
+/* Celular: margens confortáveis */
+@media (max-width: 640px) {
+  .topbar,
+  .hero,
+  .portfolio,
+  .gallery,
+  .process,
+  .quote,
+  .social-proof,
+  .campaign,
+  .contact {
+    width: calc(100% - 2.5rem);
+  }
+
+  .hero-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-metrics div {
+    min-width: 0;
+  }
+}
+
+/* Frase do fotógrafo: menor e centralizada */
+.quote {
+  text-align: center;
+  padding: 1rem 0 4rem;
+}
+
+.quote p {
+  max-width: 32ch;
+  margin: 0 auto;
+  font-size: clamp(1.5rem, 2.6vw, 2.3rem);
+  line-height: 1.25;
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .hero-metrics strong {
+    font-size: 1.15rem;
+  }
+
+  .hero-metrics span {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
 }

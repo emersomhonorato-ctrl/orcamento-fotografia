@@ -28,9 +28,6 @@ const mergeContent = (content) => ({ ...defaultContent, ...(content || {}) });
 const getImageSource = (content, key, fallback) => content[key] || fallback;
 
 // Campanha de ensaios ativa no app (ex.: Natal): pacotes, preços e botão de agendar
-const formatBRL = (value) =>
-  Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: Number(value) % 1 ? 2 : 0 });
-
 const todayInBrazil = () => new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 const fetchCampaign = async () => {
@@ -67,35 +64,33 @@ const countVisit = () => {
 
 const renderCampaign = (campaign) => {
   if (!campaign) return "";
-  const packages = campaign.packages.filter((item) => item && Number(item.price) > 0);
+  const packages = campaign.packages.filter((item) => item && Number(item.photos) > 0);
   if (!packages.length) return "";
   const details = [
-    campaign.slot_minutes ? `Ensaio de ${Number(campaign.slot_minutes)} minutos` : "",
+    campaign.slot_minutes ? `Ensaios de ${Number(campaign.slot_minutes)} minutos` : "",
     campaign.location || "",
-    Number(campaign.extra_photo_price) ? `Fotos extras: ${formatBRL(campaign.extra_photo_price)} cada` : "",
+    "Vagas limitadas",
   ].filter(Boolean).join(" • ");
   return `
       <section class="campaign" id="agendar">
-        <div class="section-heading reveal">
-          <p class="eyebrow">Agenda aberta</p>
-          <h2>${escapeHtml(campaign.title)}</h2>
-          ${campaign.subtitle ? `<p class="campaign-subtitle">${escapeHtml(campaign.subtitle)}</p>` : ""}
-        </div>
-        <div class="campaign-grid">
-          ${packages
-            .map(
-              (item) => `
-          <a class="campaign-card reveal" href="/ensaio">
-            <strong>${escapeHtml(String(Number(item.photos) || ""))}</strong>
-            <span>fotos tratadas</span>
-            <em>${escapeHtml(formatBRL(item.price))}</em>
-          </a>`,
-            )
-            .join("")}
-        </div>
-        <div class="campaign-footer reveal">
-          ${details ? `<p>${escapeHtml(details)}</p>` : ""}
-          <a class="button button-primary" href="/ensaio">Agendar ensaio</a>
+        <div class="campaign-box reveal">
+          <div class="campaign-copy">
+            <p class="eyebrow">Agenda aberta</p>
+            <h2>${escapeHtml(campaign.title)}</h2>
+            ${campaign.subtitle ? `<p class="campaign-subtitle">${escapeHtml(campaign.subtitle)}</p>` : ""}
+            <p class="campaign-details">${escapeHtml(details)}</p>
+          </div>
+          <div class="campaign-side">
+            <div class="campaign-packs">
+              ${packages
+                .map(
+                  (item) => `
+              <div class="campaign-pack"><strong>${escapeHtml(String(Number(item.photos)))}</strong><span>fotos</span></div>`,
+                )
+                .join("")}
+            </div>
+            <a class="button button-primary" href="/ensaio">Ver horários disponíveis</a>
+          </div>
         </div>
       </section>`;
 };
@@ -199,12 +194,11 @@ const renderLanding = (content) => `
       </a>
 
       <nav class="nav">
-        ${state.campaign ? `<a href="#agendar">Agendar</a>` : ""}
-        <a href="#ensaios">Ensaios</a>
-        <a href="#processo">Processo</a>
         <a href="#depoimentos">Depoimentos</a>
-        <a href="#contato">Contato</a>
-        <a href="#admin">Admin</a>
+        <a href="#galeria">Galeria</a>
+        <a href="#processo">Como funciona</a>
+        ${state.campaign ? `<a href="#agendar">Natal</a>` : ""}
+        <a class="nav-cta" href="#contato">Consultar data</a>
       </nav>
     </header>
 
@@ -212,7 +206,6 @@ const renderLanding = (content) => `
       <section class="hero" id="inicio">
         <div class="hero-copy reveal">
           <p class="eyebrow">${escapeHtml(content.eyebrow)}</p>
-          <div class="hero-seal">Assinatura fotográfica romântica</div>
           <h1>${escapeHtml(content.heroTitle)}</h1>
           <p class="lede">${escapeHtml(content.heroText)}</p>
 
@@ -236,9 +229,6 @@ const renderLanding = (content) => `
             </div>
           </div>
 
-          <div class="hero-note">
-            Para noivos que valorizam imagem atemporal, direção sensível e uma memória feita para permanecer.
-          </div>
         </div>
 
         <div class="hero-art reveal">
@@ -263,34 +253,72 @@ const renderLanding = (content) => `
         </div>
       </section>
 
-      <section class="editorial-band reveal">
-        <div class="editorial-copy">
-          <p class="eyebrow">Direção visual</p>
-          <h2>Uma estética limpa, romântica e luminosa para retratos que permanecem belos com o passar do tempo.</h2>
+      <section class="social-proof" id="depoimentos">
+        <div class="section-heading reveal">
+          <p class="eyebrow">Depoimentos</p>
+          <h2>O que dizem os casais e famílias</h2>
         </div>
-        <div class="editorial-frame">
-          <div class="editorial-photo editorial-photo-left">
+        <div class="testimonials">
+          <article class="testimonial reveal">
+            <p>"${escapeHtml(content.testimonialOne)}"</p>
+            <span>${escapeHtml(content.testimonialOneAuthor)}</span>
+          </article>
+          <article class="testimonial reveal">
+            <p>"${escapeHtml(content.testimonialTwo)}"</p>
+            <span>${escapeHtml(content.testimonialTwoAuthor)}</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="gallery" id="galeria">
+        <div class="section-heading reveal">
+          <p class="eyebrow">Galeria</p>
+          <h2>Momentos reais de casamentos</h2>
+        </div>
+
+        <div class="gallery-grid">
+          <article class="gallery-card gallery-card-tall reveal">
+            ${renderCoverMedia(
+              getImageSource(content, "imageGalleryVows", imageAssets.galleryVows),
+              getImagePosition(content, "imageGalleryVowsPosition"),
+              getImageZoom(content, "imageGalleryVowsZoom"),
+            )}
+            <span>Votos</span>
+            <h3>O olhar no momento do sim.</h3>
+          </article>
+          <article class="gallery-card reveal">
+            ${renderCoverMedia(
+              getImageSource(content, "imageGalleryCeremony", imageAssets.galleryCeremony),
+              getImagePosition(content, "imageGalleryCeremonyPosition"),
+              getImageZoom(content, "imageGalleryCeremonyZoom"),
+            )}
+            <span>Cerimônia</span>
+            <h3>A entrada mais esperada do dia.</h3>
+          </article>
+          <article class="gallery-card reveal">
             ${renderCoverMedia(
               getImageSource(content, "imageGalleryBride", imageAssets.galleryBride),
               getImagePosition(content, "imageGalleryBridePosition"),
               getImageZoom(content, "imageGalleryBrideZoom"),
             )}
-          </div>
-          <div class="editorial-photo editorial-photo-right">
+            <span>Retratos</span>
+            <h3>Naturais, sem poses forçadas.</h3>
+          </article>
+          <article class="gallery-card gallery-card-wide reveal">
             ${renderCoverMedia(
-              getImageSource(content, "imageHeroCouple", imageAssets.heroCouple),
-              getImagePosition(content, "imageHeroCouplePosition"),
-              getImageZoom(content, "imageHeroCoupleZoom"),
+              getImageSource(content, "imageGalleryExit", imageAssets.galleryExit),
+              getImagePosition(content, "imageGalleryExitPosition"),
+              getImageZoom(content, "imageGalleryExitZoom"),
             )}
-          </div>
+            <span>Celebração</span>
+            <h3>Família, abraços e emoção.</h3>
+          </article>
         </div>
       </section>
 
-      ${renderCampaign(state.campaign)}
-
       <section class="portfolio" id="ensaios">
         <div class="section-heading reveal">
-          <p class="eyebrow">Casamento</p>
+          <p class="eyebrow">O que eu registro</p>
           <h2>${escapeHtml(content.portfolioTitle)}</h2>
         </div>
 
@@ -313,75 +341,9 @@ const renderLanding = (content) => `
         </div>
       </section>
 
-      <section class="gallery" id="galeria">
-        <div class="section-heading reveal">
-          <p class="eyebrow">Galeria</p>
-          <h2>Atmosfera romântica, luz suave e memórias construídas com delicadeza.</h2>
-        </div>
-
-        <div class="gallery-grid">
-          <article class="gallery-card gallery-card-tall reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryVows", imageAssets.galleryVows),
-              getImagePosition(content, "imageGalleryVowsPosition"),
-              getImageZoom(content, "imageGalleryVowsZoom"),
-            )}
-            <span>Wedding</span>
-            <h3>Promessas, abraços e olhares que pedem eternidade.</h3>
-          </article>
-          <article class="gallery-card reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryCeremony", imageAssets.galleryCeremony),
-              getImagePosition(content, "imageGalleryCeremonyPosition"),
-              getImageZoom(content, "imageGalleryCeremonyZoom"),
-            )}
-            <span>Preparação</span>
-            <h3>Calma, expectativa e beleza antes do grande momento.</h3>
-          </article>
-          <article class="gallery-card reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryBride", imageAssets.galleryBride),
-              getImagePosition(content, "imageGalleryBridePosition"),
-              getImageZoom(content, "imageGalleryBrideZoom"),
-            )}
-            <span>Retratos</span>
-            <h3>Imagens delicadas que traduzem presença, beleza e emoção.</h3>
-          </article>
-          <article class="gallery-card gallery-card-wide reveal">
-            ${renderCoverMedia(
-              getImageSource(content, "imageGalleryExit", imageAssets.galleryExit),
-              getImagePosition(content, "imageGalleryExitPosition"),
-              getImageZoom(content, "imageGalleryExitZoom"),
-            )}
-            <span>Celebração</span>
-            <h3>A alegria do casamento contada com movimento, luz e verdade.</h3>
-          </article>
-        </div>
-      </section>
-
-      <section class="specialties" id="especialidades">
-        <article class="specialty specialty-wedding reveal">
-          <p class="eyebrow">Casamento</p>
-          <h2>Casamentos com narrativa afetiva e acabamento elegante.</h2>
-          <p>
-            Cobertura pensada para registrar a beleza dos encontros, os detalhes
-            da celebração e os gestos que fazem cada história ser única.
-          </p>
-        </article>
-
-        <article class="specialty specialty-reception reveal">
-          <p class="eyebrow">Recepção</p>
-          <h2>Da cerimônia à festa, cada parte do dia com unidade visual e emoção.</h2>
-          <p>
-            Uma cobertura completa para preservar os detalhes, os abraços, a
-            pista, a família e a energia que fazem o casamento ser inesquecível.
-          </p>
-        </article>
-      </section>
-
       <section class="process" id="processo">
         <div class="section-heading reveal">
-          <p class="eyebrow">Processo</p>
+          <p class="eyebrow">Como funciona</p>
           <h2>${escapeHtml(content.processTitle)}</h2>
         </div>
 
@@ -408,16 +370,7 @@ const renderLanding = (content) => `
         <p>${escapeHtml(content.quote)}</p>
       </section>
 
-      <section class="testimonials" id="depoimentos">
-        <article class="testimonial reveal">
-          <p>"${escapeHtml(content.testimonialOne)}"</p>
-          <span>${escapeHtml(content.testimonialOneAuthor)}</span>
-        </article>
-        <article class="testimonial reveal">
-          <p>"${escapeHtml(content.testimonialTwo)}"</p>
-          <span>${escapeHtml(content.testimonialTwoAuthor)}</span>
-        </article>
-      </section>
+      ${renderCampaign(state.campaign)}
 
       <section class="contact reveal" id="contato">
         <div>
@@ -427,7 +380,6 @@ const renderLanding = (content) => `
           <div class="contact-links">
             <a class="button button-primary" href="${escapeHtml(content.whatsappUrl)}" target="_blank" rel="noreferrer">WhatsApp</a>
             <a class="button button-secondary" href="${escapeHtml(content.instagramUrl)}" target="_blank" rel="noreferrer">Instagram</a>
-            <a class="button button-secondary" href="#admin">Entrar no admin</a>
           </div>
         </div>
 
@@ -472,7 +424,7 @@ const renderLanding = (content) => `
             <textarea name="message" rows="4" placeholder="Conte um pouco sobre o casamento, o local e o que vocês desejam registrar." required></textarea>
           </label>
           <p class="contact-form-status contact-card-span-2" id="contact-form-status"></p>
-          <button class="button button-primary contact-card-submit" type="submit">Enviar briefing</button>
+          <button class="button button-primary contact-card-submit" type="submit">Consultar disponibilidade</button>
         </form>
       </section>
     </main>
@@ -481,9 +433,6 @@ const renderLanding = (content) => `
       content.whatsappUrl,
     )}" target="_blank" rel="noreferrer" aria-label="Conversar no WhatsApp">
       WhatsApp
-    </a>
-    <a class="floating-admin" href="#admin" aria-label="Abrir admin">
-      Admin
     </a>
   </div>
 `;
