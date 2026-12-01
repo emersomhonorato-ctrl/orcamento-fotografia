@@ -107,6 +107,20 @@ export const defaultContent = {
     "Atendimentos em Siderópolis, SC e região para casamentos com direção romântica, sensível e acabamento atemporal.",
   whatsappUrl: "https://wa.me/5548999652317",
   instagramUrl: "https://instagram.com/emersonhonoratoretratos",
+  heroUrgency: "",
+  faqTitle: "Perguntas frequentes",
+  faqOneQ: "Como faço para reservar a minha data?",
+  faqOneA:
+    "Envie a data pelo formulário ou pelo WhatsApp. Eu confirmo se ela está livre e mando a proposta. A data fica reservada quando o contrato é assinado.",
+  faqTwoQ: "Vocês atendem fora de Siderópolis?",
+  faqTwoA:
+    "Sim. Atendo Siderópolis, Criciúma e toda a região. Para outras cidades, é só consultar.",
+  faqThreeQ: "Como vou receber as fotos?",
+  faqThreeA:
+    "Em uma galeria online exclusiva do casal, para ver, escolher e baixar as fotos com facilidade.",
+  faqFourQ: "Quanto antes devo garantir a data?",
+  faqFourA:
+    "Quanto antes, melhor: as datas mais procuradas (sextas, sábados e alta temporada) costumam ser reservadas com bastante antecedência.",
   imageHeroEntrance: imageAssets.heroEntrance,
   imageHeroCouple: imageAssets.heroCouple,
   imageGalleryVows: imageAssets.galleryVows,
@@ -136,6 +150,7 @@ export const fieldGroups = [
       ["eyebrow", "Linha superior"],
       ["heroTitle", "Título principal"],
       ["heroText", "Texto principal"],
+      ["heroUrgency", "Aviso de agenda (ex.: Agenda 2027 com poucas datas) — deixe vazio para não mostrar"],
       ["primaryCta", "Botão principal"],
       ["secondaryCta", "Botão secundário"],
     ],
@@ -186,6 +201,20 @@ export const fieldGroups = [
       ["contactText", "Texto do contato"],
       ["whatsappUrl", "Link do WhatsApp"],
       ["instagramUrl", "Link do Instagram"],
+    ],
+  },
+  {
+    title: "Perguntas frequentes",
+    fields: [
+      ["faqTitle", "Título"],
+      ["faqOneQ", "Pergunta 1"],
+      ["faqOneA", "Resposta 1"],
+      ["faqTwoQ", "Pergunta 2"],
+      ["faqTwoA", "Resposta 2"],
+      ["faqThreeQ", "Pergunta 3"],
+      ["faqThreeA", "Resposta 3"],
+      ["faqFourQ", "Pergunta 4"],
+      ["faqFourA", "Resposta 4"],
     ],
   },
 ];
