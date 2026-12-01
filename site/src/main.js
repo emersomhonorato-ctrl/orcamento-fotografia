@@ -14,6 +14,7 @@ const state = {
   loadingSession: true,
   feedback: "",
   error: "",
+  campaign: null,
 };
 
 const escapeHtml = (text) =>
@@ -25,6 +26,64 @@ const escapeHtml = (text) =>
 
 const mergeContent = (content) => ({ ...defaultContent, ...(content || {}) });
 const getImageSource = (content, key, fallback) => content[key] || fallback;
+
+// Campanha de ensaios ativa no app (ex.: Natal): pacotes, preços e botão de agendar
+const formatBRL = (value) =>
+  Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: Number(value) % 1 ? 2 : 0 });
+
+const todayInBrazil = () => new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+const fetchCampaign = async () => {
+  if (!supabaseConfigured) return;
+  try {
+    const { data } = await supabase
+      .from("booking_campaigns")
+      .select("id, title, subtitle, packages, extra_photo_price, slot_minutes, location, start_date, end_date")
+      .eq("active", true)
+      .order("start_date", { ascending: false });
+    const today = todayInBrazil();
+    state.campaign = (data || []).find((item) =>
+      Array.isArray(item.packages) && item.packages.length > 0 && (!item.end_date || item.end_date >= today),
+    ) || null;
+  } catch {
+    state.campaign = null;
+  }
+};
+
+const renderCampaign = (campaign) => {
+  if (!campaign) return "";
+  const packages = campaign.packages.filter((item) => item && Number(item.price) > 0);
+  if (!packages.length) return "";
+  const details = [
+    campaign.slot_minutes ? `Ensaio de ${Number(campaign.slot_minutes)} minutos` : "",
+    campaign.location || "",
+    Number(campaign.extra_photo_price) ? `Fotos extras: ${formatBRL(campaign.extra_photo_price)} cada` : "",
+  ].filter(Boolean).join(" • ");
+  return `
+      <section class="campaign" id="agendar">
+        <div class="section-heading reveal">
+          <p class="eyebrow">Agenda aberta</p>
+          <h2>${escapeHtml(campaign.title)}</h2>
+          ${campaign.subtitle ? `<p class="campaign-subtitle">${escapeHtml(campaign.subtitle)}</p>` : ""}
+        </div>
+        <div class="campaign-grid">
+          ${packages
+            .map(
+              (item) => `
+          <a class="campaign-card reveal" href="/ensaio">
+            <strong>${escapeHtml(String(Number(item.photos) || ""))}</strong>
+            <span>fotos tratadas</span>
+            <em>${escapeHtml(formatBRL(item.price))}</em>
+          </a>`,
+            )
+            .join("")}
+        </div>
+        <div class="campaign-footer reveal">
+          ${details ? `<p>${escapeHtml(details)}</p>` : ""}
+          <a class="button button-primary" href="/ensaio">Agendar ensaio</a>
+        </div>
+      </section>`;
+};
 const getImagePosition = (content, key) => content[key] || "center center";
 const getImageZoom = (content, key) => {
   const value = Number.parseFloat(String(content[key] ?? "100"));
@@ -125,6 +184,7 @@ const renderLanding = (content) => `
       </a>
 
       <nav class="nav">
+        ${state.campaign ? `<a href="#agendar">Agendar</a>` : ""}
         <a href="#ensaios">Ensaios</a>
         <a href="#processo">Processo</a>
         <a href="#depoimentos">Depoimentos</a>
@@ -210,6 +270,8 @@ const renderLanding = (content) => `
           </div>
         </div>
       </section>
+
+      ${renderCampaign(state.campaign)}
 
       <section class="portfolio" id="ensaios">
         <div class="section-heading reveal">
@@ -1132,7 +1194,7 @@ const renderApp = () => {
 
 const init = async () => {
   renderApp();
-  await Promise.all([fetchContent(), fetchSession()]);
+  await Promise.all([fetchContent(), fetchSession(), fetchCampaign()]);
   renderApp();
 
   if (supabaseConfigured) {
