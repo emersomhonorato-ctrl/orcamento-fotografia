@@ -1,0 +1,249 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink, ImageUp, RotateCcw, Save } from "lucide-react";
+import { supabase } from "@/supabase";
+import { Button } from "@/components/ui/button";
+import { defaultContent, fieldGroups, imageConfigs } from "../../site/src/content.js";
+
+const SITE_URL = "https://emersonhonoratoretratos.com.br";
+const SLUG = "main";
+
+const ASPECTO = {
+  "image-preview-tall": "0.9 / 1.5",
+  "image-preview-wide": "1.9 / 1",
+  "image-preview-gallery": "1 / 1",
+  "image-preview-gallery-tall": "1 / 1.9",
+  "image-preview-gallery-wide": "2 / 1",
+};
+
+// "center 42%" → { x: 50, y: 42 }
+const PALAVRAS = { left: 0, top: 0, center: 50, right: 100, bottom: 100 };
+function lerPosicao(texto) {
+  const partes = String(texto || "center center").trim().split(/\s+/);
+  const valor = (p) => (p in PALAVRAS ? PALAVRAS[p] : Number.parseFloat(p));
+  let x = valor(partes[0] ?? "center");
+  let y = valor(partes[1] ?? "center");
+  if (partes.length === 1 && (partes[0] === "top" || partes[0] === "bottom")) {
+    y = x;
+    x = 50;
+  }
+  return { x: Number.isFinite(x) ? x : 50, y: Number.isFinite(y) ? y : 50 };
+}
+const lerZoom = (v) => {
+  const n = Number.parseFloat(String(v ?? "100"));
+  return Number.isFinite(n) ? Math.min(220, Math.max(60, n)) : 100;
+};
+
+// Reduz a foto (igual ao painel antigo do site) para não pesar no carregamento
+function reduzirFoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Não consegui ler a foto."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Esse arquivo não parece ser uma foto."));
+      img.onload = () => {
+        const escala = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * escala);
+        canvas.height = Math.round(img.height * escala);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.68));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function FotoCard({ config, conteudo, onChange }) {
+  const { key, label, fallback, positionKey, zoomKey, previewClass } = config;
+  const inputRef = useRef(null);
+  const [erro, setErro] = useState("");
+  const src = conteudo[key] || fallback;
+  const pos = lerPosicao(conteudo[positionKey]);
+  const zoom = lerZoom(conteudo[zoomKey]);
+  const ehPadrao = !conteudo[key] || conteudo[key] === fallback;
+
+  async function trocar(e) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setErro("");
+    try {
+      onChange({ [key]: await reduzirFoto(file), [positionKey]: "50% 50%", [zoomKey]: "100" });
+    } catch (err) {
+      setErro(err.message);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-3">
+      <p className="mb-2 text-sm font-semibold text-stone-800">{label}</p>
+      <div className="mx-auto max-h-72 overflow-hidden rounded-xl bg-stone-100" style={{ aspectRatio: ASPECTO[previewClass] || "1 / 1", maxWidth: "100%" }}>
+        <img
+          src={src}
+          alt=""
+          className="h-full w-full object-cover"
+          style={{ objectPosition: `${pos.x}% ${pos.y}%`, transform: `scale(${(zoom / 100).toFixed(2)})` }}
+        />
+      </div>
+      <div className="mt-3 space-y-2 text-xs text-stone-600">
+        <label className="flex items-center gap-2">
+          <span className="w-20 shrink-0">Para os lados</span>
+          <input type="range" min="0" max="100" value={Math.round(pos.x)} className="w-full accent-[#7f274f]" onChange={(e) => onChange({ [positionKey]: `${e.target.value}% ${Math.round(pos.y)}%` })} />
+        </label>
+        <label className="flex items-center gap-2">
+          <span className="w-20 shrink-0">Para cima/baixo</span>
+          <input type="range" min="0" max="100" value={Math.round(pos.y)} className="w-full accent-[#7f274f]" onChange={(e) => onChange({ [positionKey]: `${Math.round(pos.x)}% ${e.target.value}%` })} />
+        </label>
+        <label className="flex items-center gap-2">
+          <span className="w-20 shrink-0">Zoom {Math.round(zoom)}%</span>
+          <input type="range" min="60" max="220" value={Math.round(zoom)} className="w-full accent-[#7f274f]" onChange={(e) => onChange({ [zoomKey]: e.target.value })} />
+        </label>
+      </div>
+      {erro ? <p className="mt-2 text-xs text-red-600">{erro}</p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => inputRef.current?.click()}>
+          <ImageUp className="mr-1 h-4 w-4" />Trocar foto
+        </Button>
+        {!ehPadrao ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ [key]: fallback })}>
+            Usar a original
+          </Button>
+        ) : null}
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={trocar} />
+      </div>
+    </div>
+  );
+}
+
+// Aba "Site": edita os textos e as fotos de emersonhonoratoretratos.com.br
+export default function SiteEditor() {
+  const [salvo, setSalvo] = useState(null); // conteúdo como está no ar
+  const [conteudo, setConteudo] = useState(null);
+  const [podeEditar, setPodeEditar] = useState(true);
+  const [status, setStatus] = useState("carregando");
+  const [aviso, setAviso] = useState("");
+  const [atualizadoEm, setAtualizadoEm] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+    (async () => {
+      const [{ data, error }, admin] = await Promise.all([
+        supabase.from("landing_content").select("content, updated_at").eq("slug", SLUG).maybeSingle(),
+        supabase.rpc("is_landing_admin"),
+      ]);
+      if (!ativo) return;
+      if (error) {
+        setStatus("erro");
+        return;
+      }
+      const atual = { ...defaultContent, ...(data?.content || {}) };
+      setSalvo(atual);
+      setConteudo(atual);
+      setAtualizadoEm(data?.updated_at || "");
+      setPodeEditar(admin.error ? true : Boolean(admin.data));
+      setStatus("pronto");
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const alterado = useMemo(() => {
+    if (!salvo || !conteudo) return false;
+    return Object.keys({ ...salvo, ...conteudo }).some((k) => String(salvo[k] ?? "") !== String(conteudo[k] ?? ""));
+  }, [salvo, conteudo]);
+
+  const mudar = (campos) => {
+    setAviso("");
+    setConteudo((atual) => ({ ...atual, ...campos }));
+  };
+
+  async function salvar() {
+    setStatus("salvando");
+    setAviso("");
+    const agora = new Date().toISOString();
+    const { error } = await supabase.from("landing_content").upsert({ slug: SLUG, content: conteudo, updated_at: agora }, { onConflict: "slug" });
+    if (error) {
+      setStatus("pronto");
+      setAviso("Não consegui salvar. Confira a internet e tente de novo.");
+      return;
+    }
+    setSalvo(conteudo);
+    setAtualizadoEm(agora);
+    setStatus("pronto");
+    setAviso("Salvo! O site já mostra as alterações.");
+  }
+
+  if (status === "carregando") return <p className="py-10 text-center text-sm text-stone-500">Abrindo o site…</p>;
+  if (status === "erro" || !conteudo) return <p className="py-10 text-center text-sm text-red-600">Não consegui carregar o conteúdo do site. Tente de novo em instantes.</p>;
+
+  return (
+    <div className="space-y-6 pb-24">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <h2 className="text-xl font-semibold text-stone-900">Site</h2>
+          <p className="text-sm text-stone-500">
+            Textos e fotos de emersonhonoratoretratos.com.br
+            {atualizadoEm ? ` • última alteração em ${new Date(atualizadoEm).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}
+          </p>
+        </div>
+        <a href={SITE_URL} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-sm text-[#7f274f] hover:underline">
+          Abrir o site <ExternalLink className="h-4 w-4" />
+        </a>
+      </div>
+
+      {!podeEditar ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800">
+          Este login não tem permissão para alterar o site. Dá para ver, mas o botão Salvar não vai funcionar.
+        </p>
+      ) : null}
+
+      <section>
+        <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">Fotos</h3>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {imageConfigs.map((config) => (
+            <FotoCard key={config.key} config={config} conteudo={conteudo} onChange={mudar} />
+          ))}
+        </div>
+      </section>
+
+      {fieldGroups.map((grupo) => (
+        <section key={grupo.title}>
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">{grupo.title}</h3>
+          <div className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 md:grid-cols-2">
+            {grupo.fields.map(([key, label]) => {
+              const valor = conteudo[key] ?? "";
+              const longo = String(valor).length > 60 || /Text|Title|quote|testimonial/.test(key);
+              return (
+                <label key={key} className={`block text-sm ${longo ? "md:col-span-2" : ""}`}>
+                  <span className="mb-1 block text-xs font-medium text-stone-600">{label}</span>
+                  {longo ? (
+                    <textarea value={valor} rows={3} onChange={(e) => mudar({ [key]: e.target.value })} className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm outline-none focus:border-[#7f274f]" />
+                  ) : (
+                    <input value={valor} onChange={(e) => mudar({ [key]: e.target.value })} className="h-10 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-[#7f274f]" />
+                  )}
+                </label>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+        <p className={`text-sm ${aviso.startsWith("Salvo") ? "text-emerald-700" : aviso ? "text-red-600" : "text-stone-500"}`}>
+          {aviso || (alterado ? "Você tem alterações que ainda não foram salvas." : "Tudo salvo.")}
+        </p>
+        <div className="ml-auto flex gap-2">
+          <Button type="button" variant="ghost" disabled={!alterado || status === "salvando"} onClick={() => { setConteudo(salvo); setAviso(""); }}>
+            <RotateCcw className="mr-1 h-4 w-4" />Desfazer
+          </Button>
+          <Button type="button" disabled={!alterado || status === "salvando"} onClick={salvar} className="bg-[#7f274f] text-white hover:bg-[#6a1f42]">
+            <Save className="mr-1 h-4 w-4" />{status === "salvando" ? "Salvando…" : "Salvar no site"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

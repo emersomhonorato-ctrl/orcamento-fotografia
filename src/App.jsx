@@ -100,6 +100,7 @@ import AmReportsPanel from "@/components/AmReportsPanel";
 const CarrosselAlbumPanel = lazyComRecarga(() => import("@/components/CarrosselAlbumPanel"));
 const AlbumsPanel = lazyComRecarga(() => import("@/components/album/AlbumsPanel"));
 const CrmPanel = lazyComRecarga(() => import("@/components/crm/CrmPanel"));
+const SiteEditor = lazyComRecarga(() => import("@/components/SiteEditor"));
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
 
@@ -3566,6 +3567,14 @@ export default function App() {
             <SafeSection name="Álbuns">
               <Suspense fallback={<p className="py-10 text-center text-sm text-stone-500">Abrindo os álbuns…</p>}>
                 <AlbumsPanel clients={appState.clients || []} />
+              </Suspense>
+            </SafeSection>
+          </TabsContent>
+
+          <TabsContent value="site" className="mt-6">
+            <SafeSection name="Site">
+              <Suspense fallback={<p className="py-10 text-center text-sm text-stone-500">Abrindo o site…</p>}>
+                {activeTab === "site" ? <SiteEditor /> : null}
               </Suspense>
             </SafeSection>
           </TabsContent>

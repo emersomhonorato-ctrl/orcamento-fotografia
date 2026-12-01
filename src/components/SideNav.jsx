@@ -26,6 +26,7 @@ import {
   BadgeDollarSign,
   Package,
   Kanban,
+  Globe,
 } from "lucide-react";
 
 // Menu do estúdio, agrupado por assunto
@@ -70,6 +71,7 @@ export const NAV_GROUPS = [
   {
     titulo: "Ferramentas",
     itens: [
+      ["site", "Site", Globe],
       ["carrossel", "Carrossel Álbum", Images],
       ["whatsapp", "WhatsApp", MessageCircle],
       ["servicos", "Serviços", LayoutGrid],
