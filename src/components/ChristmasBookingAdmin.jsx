@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Ban, BadgeCheck, CalendarPlus, Clock3, Copy, ExternalLink, FileText, FileUp, Pencil, Plus, RefreshCw, RotateCcw, Save, Send, Trash2, Undo2 } from "lucide-react";
+import { Ban, BadgeCheck, CalendarClock, CalendarPlus, Clock3, Copy, ExternalLink, FileText, FileUp, Pencil, Plus, RefreshCw, RotateCcw, Save, Send, Trash2, Undo2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -250,6 +250,68 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     if (!cardRes.error && cardRes.data?.slug) cardUrl = `${PAY_PUBLIC_BASE}${cardRes.data.slug}`;
     setUpgradeNotice({ booking: updated, extra: extraValue, cardUrl });
     onBookingUpdated?.(updated, campaign);
+    load();
+  }
+
+  // Troca de data/horário a pedido do cliente
+  const [moveFor, setMoveFor] = useState(null);
+  const [moveNotice, setMoveNotice] = useState(null);
+
+  const moveOptions = useMemo(() => {
+    if (!moveFor) return [];
+    const minutes = Number(campaign?.slot_minutes || 30);
+    const own = new Set([moveFor.slot_id, moveFor.is_double ? moveFor.second_slot_id : null].filter(Boolean));
+    const byTime = new Map(slots.map((slot) => [new Date(slot.starts_at).getTime(), slot]));
+    const now = Date.now();
+    const usable = (slot) => slot && (slot.status === "livre" || own.has(slot.id));
+    const free = slots.filter((slot) => {
+      if (slot.id === moveFor.slot_id) return false;
+      if (new Date(slot.starts_at).getTime() < now) return false;
+      if (!usable(slot)) return false;
+      if (moveFor.is_double) return usable(byTime.get(new Date(slot.starts_at).getTime() + minutes * 60000));
+      return true;
+    });
+    const days = new Map();
+    free.forEach((slot) => {
+      const key = localDateKey(slot.starts_at);
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push(slot);
+    });
+    return [...days.entries()];
+  }, [moveFor, slots, campaign]);
+
+  function moveMessage(booking) {
+    const first = String(booking.name || "").trim().split(" ")[0];
+    const minutes = Number(campaign?.slot_minutes || 30) * (booking.is_double ? 2 : 1);
+    const start = localTime(booking.starts_at);
+    return [
+      `Olá, ${first}! Tudo certo, seu ensaio (${campaign?.title || "ensaio"}) foi remarcado ${themeEmoji(campaign?.title)}`,
+      "",
+      `📅 *Nova data:* ${fullDateLabel(localDateKey(booking.starts_at))}`,
+      `⏰ *Novo horário:* ${start} às ${addMinutesToTime(start, minutes)}`,
+      campaign?.location ? `📍 *Local:* ${campaign.location}` : "",
+      "",
+      "Qualquer dúvida, é só me chamar por aqui. Até lá! 📸",
+    ].filter((line, index, list) => line !== "" || list[index - 1] !== "").join("\n");
+  }
+
+  async function moveBooking(booking, slot) {
+    const minutes = Number(campaign?.slot_minutes || 30) * (booking.is_double ? 2 : 1);
+    const from = `${fullDateLabel(localDateKey(booking.starts_at))} às ${localTime(booking.starts_at)}`;
+    const to = `${fullDateLabel(localDateKey(slot.starts_at))} às ${localTime(slot.starts_at)} (até ${addMinutesToTime(localTime(slot.starts_at), minutes)})`;
+    if (!window.confirm(`Remarcar o ensaio de ${booking.name}?\n\nDe: ${from}\nPara: ${to}\n\nO horário antigo fica livre para outra pessoa.`)) return;
+    setBusy(true);
+    setMessage("");
+    const { data, error } = await supabase.rpc("admin_move_booking", { p_booking_id: booking.id, p_slot_id: slot.id });
+    setBusy(false);
+    if (error) {
+      const missing = /admin_move_booking|PGRST202|does not exist/i.test(`${error.code} ${error.message}`);
+      return setMessage(missing ? "Falta atualizar o banco para remarcar (arquivo supabase/natal-remarcar.sql)." : `Não foi possível remarcar: ${error.message}`);
+    }
+    const updated = { ...booking, ...(data?.booking || {}) };
+    setMoveFor(null);
+    setMoveNotice(updated);
+    onBookingUpdated?.(updated, campaign, { moved: true });
     load();
   }
 
@@ -752,6 +814,58 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
         </CardContent>
       </Card>
 
+      {moveNotice ? (
+        <div className="fixed inset-x-3 bottom-4 z-50 mx-auto max-w-lg rounded-3xl border border-violet-200 bg-violet-50 p-4 text-sm shadow-xl">
+          <p className="font-semibold text-violet-900">✅ Ensaio de {moveNotice.name} remarcado para {fullDateLabel(localDateKey(moveNotice.starts_at))} às {localTime(moveNotice.starts_at)}.</p>
+          <p className="mt-1 text-violet-800">O horário antigo já ficou livre e a Agenda foi atualizada.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button className="rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => openExternal(buildWhatsAppLink(moveNotice.whatsapp, moveMessage(moveNotice)))}>
+              <Send className="mr-2 h-4 w-4" />Avisar o cliente pelo WhatsApp
+            </Button>
+            <Button variant="ghost" className="rounded-2xl" onClick={() => setMoveNotice(null)}>Fechar</Button>
+          </div>
+        </div>
+      ) : null}
+
+      {moveFor ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-3 sm:items-center" onClick={() => setMoveFor(null)}>
+          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-slate-900">Trocar data/horário</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {moveFor.name} — hoje em {fullDateLabel(localDateKey(moveFor.starts_at))} às {localTime(moveFor.starts_at)}{moveFor.is_double ? " (ensaio de 1 hora)" : ""}.
+              Escolha o novo horário:
+            </p>
+            {moveOptions.length ? (
+              <div className="mt-4 space-y-4">
+                {moveOptions.map(([day, list]) => (
+                  <div key={day}>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{fullDateLabel(day)}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {list.map((slot) => (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => moveBooking(moveFor, slot)}
+                          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:border-violet-400 hover:bg-violet-50 disabled:opacity-50"
+                        >
+                          {localTime(slot.starts_at)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Não há horários livres{moveFor.is_double ? " seguidos (ensaio de 1 hora precisa de dois)" : ""} nos próximos dias. Libere ou crie horários na agenda acima.</p>
+            )}
+            <div className="mt-5 flex justify-end">
+              <Button variant="ghost" className="rounded-2xl" onClick={() => setMoveFor(null)}>Fechar</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {upgradeNotice ? (
         <div className="rounded-3xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
           <p className="font-semibold text-emerald-900">✅ {upgradeNotice.booking.name} agora tem o ensaio de 1 hora ({upgradeNotice.booking.package_photos} fotos, total {formatBRL(bookingTotal(upgradeNotice.booking))}).</p>
@@ -906,6 +1020,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
                             {!booking.is_double ? (
                               <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-[#7a1712]" disabled={busy} onClick={() => upgradeToDouble(booking)}><Clock3 className="h-3.5 w-3.5" />Transformar em 1 hora</button>
                             ) : null}
+                            <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-violet-700" disabled={busy} onClick={() => { setMoveNotice(null); setMoveFor(booking); }}><CalendarClock className="h-3.5 w-3.5" />Trocar data/horário</button>
                             <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-red-700" onClick={() => cancelBooking(booking)}><Undo2 className="h-3.5 w-3.5" />Cancelar</button>
                           </div>
                         </div>
