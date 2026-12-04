@@ -1387,8 +1387,27 @@ export default function App() {
 
   // Reserva cancelada na aba Natal -> agendamento correspondente fica "Cancelado"
   // Reserva virou ensaio de 1 hora (aba Ensaios) -> atualiza o agendamento correspondente
-  const updateBookingEvent = useCallback((booking, campaign) => {
+  const updateBookingEvent = useCallback((booking, campaign, options = {}) => {
     const slotMinutes = Number(campaign?.slot_minutes || 30) * (booking.is_double ? 2 : 1);
+    if (options.moved) {
+      // Remarcação: muda data e horário do evento na Agenda
+      setAppState((current) => normalizeAppState({
+        ...current,
+        events: (current.events || []).map((item) => {
+          if (item.bookingId !== booking.id) return item;
+          const startTime = localTime(booking.starts_at);
+          return {
+            ...item,
+            eventDate: localDateKey(booking.starts_at),
+            startTime,
+            endTime: addMinutesToTime(startTime, slotMinutes),
+            notes: [item.notes, `Remarcado para ${localDateKey(booking.starts_at).split("-").reverse().join("/")} às ${startTime}.`].filter(Boolean).join("\n"),
+            updatedAt: new Date().toISOString(),
+          };
+        }),
+      }));
+      return;
+    }
     setAppState((current) => normalizeAppState({
       ...current,
       events: (current.events || []).map((item) => {
