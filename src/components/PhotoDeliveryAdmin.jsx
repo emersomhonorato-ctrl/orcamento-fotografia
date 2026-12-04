@@ -57,6 +57,12 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
+  const formRef = useRef(null);
+  const formKey = form ? form.id || "nova" : "";
+  // O formulário fica no topo da aba: ao abrir (lápis ou "Nova entrega"), rola até ele
+  useEffect(() => {
+    if (formKey) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [formKey]);
   const [copiedId, setCopiedId] = useState("");
   const [reviewUrl, setReviewUrl] = useState("");
   const [reviewDraft, setReviewDraft] = useState(null);
@@ -360,7 +366,9 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
       const photos = await readPhotos(item.drive_url);
       if (photos) update.photos = photos;
     }
-    await supabase.from("photo_deliveries").update(update).eq("id", item.id);
+    const { error } = await supabase.from("photo_deliveries").update(update).eq("id", item.id);
+    if (error) setMessage(`Não consegui ${item.active ? "desativar" : "ativar"} a entrega: ${error.message}`);
+    else setMessage(`${item.client_name}: link ${item.active ? "desativado" : "ativado — já pode enviar para o cliente"}.`);
     load();
   }
 
@@ -467,7 +475,12 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
         </div>
       </div>
 
-      {message ? <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">{message}</p> : null}
+      {message ? (
+        <div className="fixed inset-x-3 bottom-4 z-50 mx-auto flex max-w-xl items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-lg">
+          <p className="flex-1">{message}</p>
+          <button type="button" className="rounded-full p-1 text-amber-700 hover:bg-amber-100" aria-label="Fechar aviso" onClick={() => setMessage("")}><X className="h-4 w-4" /></button>
+        </div>
+      ) : null}
 
       <Card className="studio-panel rounded-3xl border-0 bg-white/90 shadow-sm">
         <CardContent className="space-y-3 pt-6">
@@ -545,7 +558,7 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
       </Card>
 
       {form ? (
-        <Card className="studio-panel rounded-3xl border-0 bg-white/95 shadow-sm">
+        <Card ref={formRef} className="studio-panel scroll-mt-4 rounded-3xl border-0 bg-white/95 shadow-sm">
           <CardContent className="space-y-5 pt-6">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">{form.id ? "Editar entrega" : "Nova entrega"}</h3>
