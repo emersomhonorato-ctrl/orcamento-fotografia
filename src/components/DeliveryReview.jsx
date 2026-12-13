@@ -14,9 +14,14 @@ export default function DeliveryReview({ item, onClose, onChanged }) {
   const [hidden, setHidden] = useState(Array.isArray(item.hidden_photos) ? item.hidden_photos : []);
   const [busyId, setBusyId] = useState("");
   const [notice, setNotice] = useState(null);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(60);
   const fileRef = useRef(null);
   const replacing = useRef(null);
   const visibleCount = photos.filter((photo) => !hidden.includes(photo.id)).length;
+  const term = query.trim().toLowerCase();
+  const filtered = term ? photos.filter((photo) => String(photo.name || "").toLowerCase().includes(term)) : photos;
+  const shown = filtered.slice(0, limit);
 
   async function save(nextPhotos, nextHidden) {
     const { error } = await supabase
@@ -138,14 +143,25 @@ export default function DeliveryReview({ item, onClose, onChanged }) {
           </div>
         ) : null}
 
-        <div className="grid flex-1 grid-cols-2 gap-3 overflow-y-auto p-4 sm:grid-cols-3 lg:grid-cols-4">
-          {photos.length ? photos.map((photo) => {
+        {photos.length > 12 ? (
+          <div className="px-4 pt-3">
+            <input
+              value={query}
+              onChange={(event) => { setQuery(event.target.value); setLimit(60); }}
+              placeholder="Procurar pelo nome do arquivo (ex.: 1234)"
+              className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-violet-400"
+            />
+          </div>
+        ) : null}
+
+        <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 content-start gap-3 overflow-y-auto p-4 sm:grid-cols-3 lg:grid-cols-4">
+          {shown.length ? shown.map((photo) => {
             const isHidden = hidden.includes(photo.id);
             const working = busyId === photo.id;
             return (
-              <div key={photo.id} className={`overflow-hidden rounded-2xl border ${isHidden ? "border-red-200 bg-red-50" : "border-slate-200 bg-white"}`}>
+              <div key={photo.id} className={`flex flex-col overflow-hidden rounded-2xl border ${isHidden ? "border-red-200 bg-red-50" : "border-slate-200 bg-white"}`}>
                 <div className="relative">
-                  <DeliveryThumb id={photo.id} size={400} className={`aspect-[4/5] w-full object-cover ${isHidden ? "opacity-30 grayscale" : ""}`} />
+                  <DeliveryThumb id={photo.id} size={400} className={`aspect-[4/5] w-full bg-slate-100 object-cover ${isHidden ? "opacity-30 grayscale" : ""}`} />
                   {isHidden ? (
                     <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold text-white"><EyeOff className="h-3 w-3" />Excluída</span>
                   ) : null}
@@ -171,8 +187,17 @@ export default function DeliveryReview({ item, onClose, onChanged }) {
               </div>
             );
           }) : (
-            <p className="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-600">Esta entrega ainda não tem a lista de fotos. Toque em “Atualizar fotos” no cartão da entrega.</p>
+            <p className="col-span-full rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-600">
+              {photos.length ? "Nenhuma foto com esse nome." : "Esta entrega ainda não tem a lista de fotos. Toque em “Atualizar fotos” no cartão da entrega."}
+            </p>
           )}
+          {filtered.length > shown.length ? (
+            <div className="col-span-full flex justify-center py-2">
+              <Button variant="outline" className="rounded-xl" onClick={() => setLimit((current) => current + 60)}>
+                Mostrar mais ({filtered.length - shown.length} restantes)
+              </Button>
+            </div>
+          ) : null}
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={replacePhoto} />
       </div>
