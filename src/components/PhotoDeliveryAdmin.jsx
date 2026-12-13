@@ -18,6 +18,7 @@ import {
 import { openExternal } from "@/lib/openExternal";
 import DriveImportButton from "@/components/DriveImportButton";
 import DeliveryQrCard from "@/components/DeliveryQrCard";
+import DeliveryReview from "@/components/DeliveryReview";
 import { listDriveImages } from "@/lib/driveList";
 import { formatPhoneLoose } from "@/lib/phone";
 import PhoneHint from "@/components/PhoneHint";
@@ -57,6 +58,7 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
+  const [reviewItem, setReviewItem] = useState(null);
   const formRef = useRef(null);
   const formKey = form ? form.id || "nova" : "";
   // O formulário fica no topo da aba: ao abrir (lápis ou "Nova entrega"), rola até ele
@@ -678,6 +680,7 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
         </div>
       ) : null}
 
+      {reviewItem ? <DeliveryReview item={reviewItem} onClose={() => setReviewItem(null)} onChanged={load} /> : null}
       {qrItem ? <DeliveryQrCard url={linkFor(qrItem)} item={qrItem} onClose={() => setQrItem(null)} /> : null}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -705,8 +708,16 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
                 </p>
                 <p className="text-[11px] text-slate-500">
                   {Array.isArray(item.photos) && item.photos.length
-                    ? `📷 ${item.photos.length} fotos com botão Baixar • `
+                    ? `📷 ${item.photos.filter((photo) => !(item.hidden_photos || []).includes(photo.id)).length} fotos com botão Baixar • `
                     : "📁 Galeria do Drive (sem botão de baixar por foto) • "}
+                  {Array.isArray(item.photos) && item.photos.length ? (
+                    <>
+                      <button type="button" className="font-medium text-violet-700 underline-offset-2 hover:underline" onClick={() => setReviewItem(item)}>
+                        Revisar fotos
+                      </button>
+                      {" • "}
+                    </>
+                  ) : null}
                   <button type="button" className="font-medium text-slate-700 underline-offset-2 hover:underline disabled:opacity-50" disabled={busy || !apiKey} title={apiKey ? "Ler de novo as fotos da pasta do Drive" : "Cadastre a chave do Google na aba Seleção"} onClick={() => refreshPhotos(item)}>
                     Atualizar fotos
                   </button>

@@ -119,7 +119,7 @@ async function uploadOne(file, folderId) {
         headers: { Authorization: `Bearer ${token}`, "Content-Type": `multipart/related; boundary=${boundary}` },
         body,
       });
-      if (response.ok) return;
+      if (response.ok) return (await response.json().catch(() => ({})))?.id || "";
       if (response.status === 401) throw new Error("A autorização do Google expirou. Clique em Importar fotos de novo.");
       lastError = new Error(`Falha ao enviar ${file.name} (${response.status}).`);
     } catch (error) {
@@ -183,4 +183,20 @@ export async function uploadPhotosToDrive({ kind, clientName, eventDate, files, 
 export function folderIdFromUrl(url) {
   const match = String(url || "").match(/folders\/([A-Za-z0-9_-]{10,})/);
   return match ? match[1] : "";
+}
+
+async function ensureDriveToken() {
+  if (!hasDriveToken()) await requestDriveToken();
+}
+
+// Revisar entrega: manda uma foto para a lixeira do Drive (só funciona em arquivos que o app enviou)
+export async function trashDriveFile(fileId) {
+  await ensureDriveToken();
+  await api(`/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`, { method: "PATCH", body: JSON.stringify({ trashed: true }) });
+}
+
+// Revisar entrega: envia uma foto nova para a pasta e devolve o id dela
+export async function uploadPhotoToFolder(file, folderId) {
+  await ensureDriveToken();
+  return uploadOne(file, folderId);
 }
