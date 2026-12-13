@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import DeliveryThumb from "@/components/DeliveryThumb";
 import { supabase } from "@/supabase";
 import { STUDIO_WHATSAPP, driveEmbedUrl, formatDateBR, coverFocusStyle } from "@/lib/delivery";
 import { openExternal } from "@/lib/openExternal";
@@ -20,22 +21,6 @@ function useSerifFont() {
 }
 
 const downloadUrl = (id) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
-
-// Miniatura do Drive, com um segundo endereço se o primeiro falhar
-function DeliveryThumb({ id, size, className }) {
-  const [src, setSrc] = useState(`https://drive.google.com/thumbnail?id=${id}&sz=w${size}`);
-  return (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      draggable={false}
-      className={className}
-      onError={() => setSrc((current) => (current.includes("lh3.") ? current : `https://lh3.googleusercontent.com/d/${id}=w${size}`))}
-    />
-  );
-}
 
 function firstName(name = "") {
   return String(name).trim().split(/\s+/)[0] || "";
