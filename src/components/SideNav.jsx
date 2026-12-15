@@ -27,6 +27,7 @@ import {
   Package,
   Kanban,
   Globe,
+  ListOrdered,
 } from "lucide-react";
 
 // Menu do estúdio, agrupado por assunto
@@ -54,6 +55,7 @@ export const NAV_GROUPS = [
   {
     titulo: "Entregas",
     itens: [
+      ["tratamento", "Fila de tratamento", ListOrdered],
       ["selecao", "Seleção", FolderCheck],
       ["entregas", "Entregas", Package],
       ["albuns", "Álbuns", BookOpen],
