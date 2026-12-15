@@ -102,7 +102,7 @@ function AgendaPicker({ events, value, label, onPick }) {
   );
 }
 
-function ItemDialog({ value, onChange, onSave, onClose, saving, events, report, suggestions }) {
+function ItemDialog({ value, onChange, onSave, onClose, saving, events, report, reports = [], suggestions }) {
   const costs = itemCosts({ amount: num(value.amount), km: num(value.km), toll: num(value.toll), food: num(value.food) }, report);
   const field = (key) => ({ value: value[key] ?? "", onChange: (e) => onChange({ [key]: e.target.value }) });
   return (
@@ -113,6 +113,18 @@ function ItemDialog({ value, onChange, onSave, onClose, saving, events, report, 
           <button type="button" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" onClick={onClose} aria-label="Fechar"><X className="h-4 w-4" /></button>
         </div>
         <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="am-report">Vai para a planilha</Label>
+            <select
+              id="am-report"
+              className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold"
+              value={value.report_id || report?.id || ""}
+              onChange={(e) => onChange({ report_id: e.target.value })}
+            >
+              {reports.map((r) => <option key={r.id} value={r.id}>{pad(r.number)} - {r.title}{r.status === "fechado" ? " (fechado)" : ""}</option>)}
+            </select>
+            <p className="text-[11px] text-slate-500">Os trabalhos da AM vão do dia 15 ao dia 15: um trabalho de dezembro pode entrar na planilha de novembro.</p>
+          </div>
           <div className="grid gap-1.5">
             <Label>Trabalho na agenda (opcional)</Label>
             <AgendaPicker
@@ -408,7 +420,7 @@ export default function AmReportsPanel({ events = [] }) {
 
   function openNew(extra = {}) {
     setMessage("");
-    setForm({ ...emptyItem, work_date: todayKey(), ...extra });
+    setForm({ ...emptyItem, work_date: todayKey(), report_id: report?.id, ...extra });
   }
 
   function openEdit(item) {
@@ -423,9 +435,11 @@ export default function AmReportsPanel({ events = [] }) {
     if (!form || !report) return;
     if (!form.work_date) return setMessage("Informe a data do trabalho.");
     if (!String(form.event_type || "").trim()) return setMessage("Informe o tipo de evento.");
+    const target = reports.find((r) => r.id === (form.report_id || report.id)) || report;
+    if (target.status === "fechado" && !window.confirm(`A planilha ${pad(target.number)} - ${target.title} já foi fechada. Salvar o trabalho nela mesmo assim?`)) return;
     setSaving(true);
     const payload = {
-      report_id: report.id,
+      report_id: target.id,
       work_date: form.work_date,
       contract: String(form.contract || "").trim() || null,
       place: String(form.place || "").trim().toUpperCase() || null,
@@ -445,12 +459,15 @@ export default function AmReportsPanel({ events = [] }) {
     setSaving(false);
     if (res.error) return setMessage(`Erro ao salvar: ${res.error.message}`);
     setForm(null);
-    setMessage(form.id ? "Trabalho atualizado." : "Trabalho lançado.");
+    setMessage(target.id !== report.id
+      ? `Trabalho ${form.id ? "movido para a" : "lançado na"} planilha ${pad(target.number)} - ${target.title}.`
+      : form.id ? "Trabalho atualizado." : "Trabalho lançado.");
     await load(report.id);
   }
 
   async function removeItem(item) {
-    if (!window.confirm(`Apagar ${item.event_type} de ${formatDateBR(item.work_date)} da planilha?`)) return;
+    const closedNote = isOpen ? "" : "\n\nAtenção: este relatório já foi fechado.";
+    if (!window.confirm(`Excluir ${item.event_type} de ${formatDateBR(item.work_date)} da planilha?${closedNote}`)) return;
     const { error } = await supabase.from("am_items").delete().eq("id", item.id);
     if (error) return setMessage(`Erro ao apagar: ${error.message}`);
     await load(report.id);
@@ -579,7 +596,7 @@ export default function AmReportsPanel({ events = [] }) {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {isOpen ? <Button className="rounded-2xl" onClick={() => openNew()}><Plus className="mr-2 h-4 w-4" />Lançar trabalho</Button> : null}
+                <Button className="rounded-2xl" onClick={() => openNew()}><Plus className="mr-2 h-4 w-4" />Lançar trabalho</Button>
                 <Button variant="outline" className="rounded-2xl" onClick={() => download("novo")} disabled={Boolean(downloading) || !items.length}><Download className="mr-2 h-4 w-4" />{downloading === "novo" ? "Gerando…" : "Baixar planilha"}</Button>
                 <Button variant="outline" className="rounded-2xl" onClick={() => download("am")} disabled={Boolean(downloading) || !items.length}><FileSpreadsheet className="mr-2 h-4 w-4" />{downloading === "am" ? "Gerando…" : "Baixar padrão AM"}</Button>
                 {isOpen ? (
@@ -634,13 +651,11 @@ export default function AmReportsPanel({ events = [] }) {
                         </div>
                         <p className="mt-1 text-xs text-slate-600">Valor {brl(item.amount)}{Number(item.km) ? ` · ${item.km} km (${brl(c.fuel + c.wear)})` : ""}{Number(item.toll) ? ` · pedágio ${brl(item.toll)}` : ""}{Number(item.food) ? ` · alim. ${brl(item.food)}` : ""}</p>
                         {item.event_id ? <p className="mt-1 flex items-center gap-1 text-[11px] text-emerald-700"><Link2 className="h-3 w-3" />Ligado à agenda</p> : null}
-                        {isOpen ? (
-                          <div className="mt-2 flex gap-3 text-xs font-semibold">
-                            <button type="button" className="text-slate-700 underline" onClick={() => openEdit(item)}>Editar</button>
-                            <button type="button" className="text-slate-700 underline" onClick={() => duplicate(item)}>Duplicar</button>
-                            <button type="button" className="text-red-700 underline" onClick={() => removeItem(item)}>Apagar</button>
-                          </div>
-                        ) : null}
+                        <div className="mt-2 flex gap-3 text-xs font-semibold">
+                          <button type="button" className="text-slate-700 underline" onClick={() => openEdit(item)}>Editar / mover</button>
+                          {isOpen ? <button type="button" className="text-slate-700 underline" onClick={() => duplicate(item)}>Duplicar</button> : null}
+                          <button type="button" className="text-red-700 underline" onClick={() => removeItem(item)}>Excluir</button>
+                        </div>
                       </div>
                     );
                   })}
@@ -670,13 +685,9 @@ export default function AmReportsPanel({ events = [] }) {
                             <td className="pr-2 text-right whitespace-nowrap">{Number(item.food) ? brl(item.food) : "—"}</td>
                             <td className="pr-2 text-right font-semibold whitespace-nowrap">{brl(c.total)}</td>
                             <td className="whitespace-nowrap text-right">
-                              {isOpen ? (
-                                <>
-                                  <button type="button" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" title="Editar" aria-label="Editar" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" /></button>
-                                  <button type="button" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" title="Duplicar (mesmo dia/contrato)" aria-label="Duplicar" onClick={() => duplicate(item)}><Copy className="h-4 w-4" /></button>
-                                  <button type="button" className="rounded-full p-1.5 text-red-600 hover:bg-red-50" title="Apagar" aria-label="Apagar" onClick={() => removeItem(item)}><Trash2 className="h-4 w-4" /></button>
-                                </>
-                              ) : null}
+                              <button type="button" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" title="Editar ou mover para outra planilha" aria-label="Editar" onClick={() => openEdit(item)}><Pencil className="h-4 w-4" /></button>
+                              {isOpen ? <button type="button" className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100" title="Duplicar (mesmo dia/contrato)" aria-label="Duplicar" onClick={() => duplicate(item)}><Copy className="h-4 w-4" /></button> : null}
+                              <button type="button" className="rounded-full p-1.5 text-red-600 hover:bg-red-50" title="Excluir" aria-label="Excluir" onClick={() => removeItem(item)}><Trash2 className="h-4 w-4" /></button>
                             </td>
                           </tr>
                         );
@@ -711,6 +722,7 @@ export default function AmReportsPanel({ events = [] }) {
 
       {form ? (
         <ItemDialog
+          reports={reports}
           value={form}
           onChange={(patch) => setForm((current) => ({ ...current, ...patch }))}
           onSave={saveItem}
