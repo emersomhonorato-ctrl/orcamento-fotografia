@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Flame, ListOrdered } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Flame, ListOrdered, Undo2 } from "lucide-react";
 import { supabase } from "@/supabase";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateBR } from "@/utils/formatters";
@@ -36,6 +36,7 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
   const [loaded, setLoaded] = useState(false);
   const [showAm, setShowAm] = useState(false);
   const [showOld, setShowOld] = useState(false);
+  const [showRemoved, setShowRemoved] = useState(false);
   const today = todayKey();
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
     };
   }, []);
 
-  const { list, oldCount, amCount } = useMemo(() => {
+  const { list, oldCount, amCount, removed } = useMemo(() => {
     const deliveryByEvent = new Map();
     deliveries.forEach((row) => deliveryByEvent.set(String(row.event_id), row));
     const selectionByEvent = new Map();
@@ -67,9 +68,14 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
     let old = 0;
     let am = 0;
     const rows = [];
+    const out = [];
     records.forEach((record) => {
       if (record.recordType !== "evento" || record.status === "Cancelado" || !record.eventDate) return;
-      if (record.eventDate > today || record.treatmentDoneAt) return;
+      if (record.eventDate > today) return;
+      if (record.treatmentDoneAt || record.treatmentNoMaterial) {
+        out.push(record);
+        return;
+      }
       const id = String(record.id);
       const delivery = deliveryByEvent.get(id);
       const selection = selectionByEvent.get(id) || (delivery ? selectionByDelivery.get(String(delivery.id)) : null);
@@ -97,7 +103,8 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
       if (a.waiting !== b.waiting) return a.waiting ? 1 : -1;
       return a.deadline.localeCompare(b.deadline);
     });
-    return { list: rows, oldCount: old, amCount: am };
+    out.sort((a, b) => String(b.treatmentNoMaterial || b.treatmentDoneAt).localeCompare(String(a.treatmentNoMaterial || a.treatmentDoneAt)));
+    return { list: rows, oldCount: old, amCount: am, removed: out.slice(0, 40) };
   }, [records, deliveries, selections, today, showAm, showOld]);
 
   const late = list.filter((row) => row.left < 0 && !row.waiting).length;
@@ -171,6 +178,18 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
                   >
                     <CheckCircle2 className="mr-1 inline h-3.5 w-3.5" />Já entreguei
                   </button>
+                  <button
+                    type="button"
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    title="Trabalho sem material para entregar (ex.: AM, freelance)"
+                    onClick={() => {
+                      if (window.confirm(`${record.clientName || "Este trabalho"} não tem material para entrega? Ele sai da fila.`)) {
+                        onUpdateRecord?.(record.id, { treatmentNoMaterial: new Date().toISOString() });
+                      }
+                    }}
+                  >
+                    <Ban className="mr-1 inline h-3.5 w-3.5" />Não há material para entrega
+                  </button>
                 </div>
               </div>
             );
@@ -190,7 +209,34 @@ export default function TreatmentQueue({ records = [], onUpdateRecord }) {
               Mostrar trabalhos da AM Formaturas ({amCount})
             </label>
           ) : null}
+          {removed.length ? (
+            <label className="inline-flex items-center gap-2">
+              <input type="checkbox" checked={showRemoved} onChange={(e) => setShowRemoved(e.target.checked)} />
+              Ver os que tirei da fila
+            </label>
+          ) : null}
         </div>
+
+        {showRemoved && removed.length ? (
+          <div className="space-y-1 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-xs font-semibold text-slate-600">Tirados da fila (mais recentes primeiro)</p>
+            {removed.map((record) => (
+              <div key={record.id} className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-1 text-xs text-slate-700 first:border-t-0">
+                <span className="min-w-0 flex-1">
+                  <strong>{record.clientName || "Sem nome"}</strong> · {record.eventType || "Trabalho"} · {formatDateBR(record.eventDate)} —{" "}
+                  {record.treatmentNoMaterial ? "não há material para entrega" : "já entregue"}
+                </span>
+                <button
+                  type="button"
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                  onClick={() => onUpdateRecord?.(record.id, { treatmentNoMaterial: null, treatmentDoneAt: null })}
+                >
+                  <Undo2 className="mr-1 inline h-3 w-3" />Voltar para a fila
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
