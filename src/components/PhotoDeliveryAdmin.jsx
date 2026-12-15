@@ -88,6 +88,19 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
     }
   }
 
+  // Entrega sem seleção: o selo fica gravado na própria entrega
+  async function toggleOwnMark(item, field) {
+    const value = item[field] ? null : new Date().toISOString();
+    if (!value && !window.confirm("Desmarcar esta entrega?")) return;
+    const { error } = await supabase.from("photo_deliveries").update({ [field]: value }).eq("id", item.id);
+    if (error) {
+      const missing = /delivered_at/.test(error.message);
+      alert(missing ? "Falta atualizar o banco (arquivo supabase/entrega-selo.sql)." : `Erro ao marcar entrega: ${error.message}`);
+      return;
+    }
+    setDeliveries((current) => current.map((row) => (row.id === item.id ? { ...row, [field]: value } : row)));
+  }
+
   async function toggleMark(mark, field) {
     const value = mark[field] ? null : new Date().toISOString();
     if (!value && !window.confirm("Desmarcar esta entrega?")) return;
@@ -692,7 +705,7 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
               <div className="relative aspect-[3/2] bg-[#1b1610]">
                 {item.cover_url ? <img src={item.cover_url} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" style={coverFocusStyle(item.cover_focus)} /> : null}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                <DeliveredStamp digital={mark?.digital_delivered_at} prints={mark?.prints_delivered_at} />
+                <DeliveredStamp digital={mark ? mark.digital_delivered_at : item.digital_delivered_at} prints={mark ? mark.prints_delivered_at : item.prints_delivered_at} />
                 <span className={`absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>{label}</span>
                 <div className="absolute bottom-3 left-4 right-4 text-white">
                   <p className="truncate text-lg font-semibold">{item.client_name}</p>
@@ -700,7 +713,9 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
                 </div>
               </div>
               <div className="space-y-3 p-4">
-                {mark ? <DeliveredToggles digital={mark.digital_delivered_at} prints={mark.prints_delivered_at} onToggle={(field) => toggleMark(mark, field)} /> : null}
+                {mark
+                  ? <DeliveredToggles digital={mark.digital_delivered_at} prints={mark.prints_delivered_at} onToggle={(field) => toggleMark(mark, field)} />
+                  : <DeliveredToggles digital={item.digital_delivered_at} prints={item.prints_delivered_at} onToggle={(field) => toggleOwnMark(item, field)} />}
                 <p className="text-xs text-slate-500">
                   {item.pin ? `🔑 Senha ${item.pin} • ` : ""}
                   {item.expires_at ? `até ${formatDateBR(item.expires_at)}` : "sem prazo"}
