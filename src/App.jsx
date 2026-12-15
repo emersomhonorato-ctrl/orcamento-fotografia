@@ -101,6 +101,7 @@ const CarrosselAlbumPanel = lazyComRecarga(() => import("@/components/CarrosselA
 const AlbumsPanel = lazyComRecarga(() => import("@/components/album/AlbumsPanel"));
 const CrmPanel = lazyComRecarga(() => import("@/components/crm/CrmPanel"));
 const SiteEditor = lazyComRecarga(() => import("@/components/SiteEditor"));
+const TreatmentQueue = lazyComRecarga(() => import("@/components/TreatmentQueue"));
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
 
@@ -3609,6 +3610,14 @@ export default function App() {
           <TabsContent value="am" className="mt-6">
             <SafeSection name="Planilhas AM">
               <AmReportsPanel events={onlyEvents} />
+            </SafeSection>
+          </TabsContent>
+
+          <TabsContent value="tratamento" className="mt-6">
+            <SafeSection name="Fila de tratamento">
+              <Suspense fallback={<p className="py-10 text-center text-sm text-stone-500">Abrindo a fila…</p>}>
+                {activeTab === "tratamento" ? <TreatmentQueue records={records} onUpdateRecord={updateRecordFields} /> : null}
+              </Suspense>
             </SafeSection>
           </TabsContent>
 
