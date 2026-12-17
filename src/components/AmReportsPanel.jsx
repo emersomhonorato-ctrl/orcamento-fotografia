@@ -397,7 +397,7 @@ export default function AmReportsPanel({ events = [] }) {
       freeByDate.set(row.work_date, list);
     }
     const words = (text) => normalize(text).split(/[^a-z0-9]+/).filter((w) => w.length > 3);
-    const candidates = amEvents.filter((event) => event.eventDate && event.eventDate <= today && !linkedIds.has(String(event.id)) && !hidden.has(String(event.id)));
+    const candidates = amEvents.filter((event) => event.eventDate && !linkedIds.has(String(event.id)) && !hidden.has(String(event.id)));
     const byDate = new Map();
     for (const event of candidates) byDate.set(event.eventDate, [...(byDate.get(event.eventDate) || []), event]);
     const pending = [];
@@ -415,7 +415,9 @@ export default function AmReportsPanel({ events = [] }) {
         else pending.push(event);
       }
     }
-    return pending.sort((a, b) => String(b.eventDate).localeCompare(String(a.eventDate))).slice(0, 12);
+    const done = pending.filter((e) => e.eventDate <= today).sort((a, b) => String(b.eventDate).localeCompare(String(a.eventDate)));
+    const next = pending.filter((e) => e.eventDate > today).sort((a, b) => String(a.eventDate).localeCompare(String(b.eventDate)));
+    return { done, next, length: pending.length };
   }, [amEvents, linkedIds, allTypes, hidden]);
 
   function openNew(extra = {}) {
@@ -616,16 +618,24 @@ export default function AmReportsPanel({ events = [] }) {
           <CardContent className="space-y-2 pt-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-amber-950"><CalendarCheck className="h-4 w-4" />Na agenda da AM e ainda não lançados</p>
             <p className="text-xs text-amber-900/80">Trabalhos já lançados na mesma data não aparecem aqui. Se algum não entra na planilha, toque no × para esconder.</p>
-            <div className="flex flex-wrap gap-2">
-              {pendingAgenda.map((event) => (
-                <span key={event.id} className="inline-flex items-center overflow-hidden rounded-xl border border-amber-300 bg-white text-sm">
-                  <button type="button" className="px-3 py-2 text-left hover:bg-amber-100" onClick={() => openNew(fromEvent(event))}>
-                    {eventText(event)} <span className="font-semibold text-amber-900">· Lançar</span>
-                  </button>
-                  <button type="button" className="border-l border-amber-200 px-2.5 py-2 text-amber-800 hover:bg-amber-100" title="Não vai para a planilha da AM (esconder)" aria-label="Esconder" onClick={() => hideEvent(event.id)}><X className="h-3.5 w-3.5" /></button>
-                </span>
-              ))}
-            </div>
+            {[
+              { key: "done", title: "Já feitos", list: pendingAgenda.done },
+              { key: "next", title: "Próximos (ainda vão acontecer)", list: pendingAgenda.next },
+            ].filter((group) => group.list.length).map((group) => (
+              <div key={group.key} className="space-y-1.5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-900/70">{group.title} ({group.list.length})</p>
+                <div className="flex flex-wrap gap-2">
+                  {group.list.map((event) => (
+                    <span key={event.id} className="inline-flex items-center overflow-hidden rounded-xl border border-amber-300 bg-white text-sm">
+                      <button type="button" className="px-3 py-2 text-left hover:bg-amber-100" onClick={() => openNew(fromEvent(event))}>
+                        {eventText(event)} <span className="font-semibold text-amber-900">· Lançar</span>
+                      </button>
+                      <button type="button" className="border-l border-amber-200 px-2.5 py-2 text-amber-800 hover:bg-amber-100" title="Não vai para a planilha da AM (esconder)" aria-label="Esconder" onClick={() => hideEvent(event.id)}><X className="h-3.5 w-3.5" /></button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </CardContent>
         </Card>
       ) : null}
