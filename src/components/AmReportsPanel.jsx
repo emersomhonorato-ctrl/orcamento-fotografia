@@ -6,13 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/supabase";
 import { formatDateBR } from "@/lib/delivery";
+import { PHOTOGRAPHER_OPTIONS, photographerLabel } from "@/lib/team";
 import { PIX_TYPES, amStandardFileName, buildAmStandardWorkbook, buildReportWorkbook, formatDocumentInput, formatPaymentInfo, itemCosts, nextTitle, parsePaymentInfo, reportFileName, reportTotals, sortItems } from "@/lib/amReport";
 
 // Planilhas da AM Formaturas: lança os trabalhos do mês (com KM e despesas) e gera a planilha de pagamento.
 
 const DEFAULT_TYPES = ["Fotoconvite", "Ensaio Fotoconvite", "Family Day", "Pré-evento", "Formatura", "AM - Missa"];
 
-const emptyItem = { id: null, work_date: "", contract: "", place: "", event_type: "", amount: "", km: "", toll: "", food: "", event_id: null, event_label: null, note: "" };
+const emptyItem = { id: null, work_date: "", contract: "", place: "", event_type: "", amount: "", km: "", toll: "", food: "", event_id: null, event_label: null, note: "", photographer: "" };
 
 function normalize(text) {
   return String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -50,7 +51,7 @@ export function isAmEvent(event) {
 }
 
 function eventText(event) {
-  return [event.eventDate ? formatDateBR(event.eventDate) : "Sem data", event.eventType || "Trabalho", event.location].filter(Boolean).join(" · ");
+  return [event.eventDate ? formatDateBR(event.eventDate) : "Sem data", event.eventType || "Trabalho", event.location, event.photographer ? photographerLabel(event.photographer) : ""].filter(Boolean).join(" · ");
 }
 
 function fromEvent(event) {
@@ -61,6 +62,7 @@ function fromEvent(event) {
     amount: plain(event.amount),
     event_id: String(event.id),
     event_label: eventText(event),
+    photographer: event.photographer || "",
   };
 }
 
@@ -163,6 +165,26 @@ function ItemDialog({ value, onChange, onSave, onClose, saving, events, report, 
                 if (known && !num(value.amount)) onChange({ amount: plain(known) });
               }}
             />
+          </div>
+          <div className="grid gap-1.5">
+            <Label>Quem fotografou</Label>
+            <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1" role="radiogroup" aria-label="Quem fotografou">
+              {PHOTOGRAPHER_OPTIONS.map((option) => {
+                const active = value.photographer === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => onChange({ photographer: active ? "" : option.value })}
+                    className={`h-8 flex-1 rounded-lg text-sm font-medium ${active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5"><Label htmlFor="am-amount">Valor (R$) *</Label><Input id="am-amount" inputMode="decimal" placeholder="350" {...field("amount")} /></div>
@@ -453,6 +475,7 @@ export default function AmReportsPanel({ events = [] }) {
       event_id: form.event_id || null,
       event_label: form.event_label || null,
       note: String(form.note || "").trim() || null,
+      photographer: form.photographer || null,
       updated_at: new Date().toISOString(),
     };
     const res = form.id
@@ -655,7 +678,7 @@ export default function AmReportsPanel({ events = [] }) {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <p className="font-semibold">{item.event_type}</p>
-                            <p className="text-xs text-slate-500">{formatDateBR(item.work_date)} · {item.place || "—"}{item.contract ? ` · ${item.contract}` : ""}</p>
+                            <p className="text-xs text-slate-500">{formatDateBR(item.work_date)} · {item.place || "—"}{item.contract ? ` · ${item.contract}` : ""}{item.photographer ? ` · 📷 ${photographerLabel(item.photographer)}` : ""}</p>
                           </div>
                           <p className="font-semibold">{brl(c.total)}</p>
                         </div>
@@ -686,7 +709,7 @@ export default function AmReportsPanel({ events = [] }) {
                             <td className="py-2 pr-2 whitespace-nowrap">{formatDateBR(item.work_date)}</td>
                             <td className="pr-2 font-semibold">{item.contract || "—"}</td>
                             <td className="pr-2">{item.place || "—"}</td>
-                            <td className="pr-2 font-medium">{item.event_type}{item.event_id ? <Link2 className="ml-1 inline h-3 w-3 text-emerald-700" aria-label="Ligado à agenda" /> : null}</td>
+                            <td className="pr-2 font-medium">{item.event_type}{item.photographer ? <span className="ml-1 text-xs font-normal text-slate-500">· 📷 {photographerLabel(item.photographer)}</span> : null}{item.event_id ? <Link2 className="ml-1 inline h-3 w-3 text-emerald-700" aria-label="Ligado à agenda" /> : null}</td>
                             <td className="pr-2 text-right whitespace-nowrap">{brl(item.amount)}</td>
                             <td className="pr-2 text-right">{Number(item.km) || "—"}</td>
                             <td className="pr-2 text-right whitespace-nowrap">{Number(item.toll) ? brl(item.toll) : "—"}</td>

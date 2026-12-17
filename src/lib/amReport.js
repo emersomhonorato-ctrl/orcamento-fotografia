@@ -1,3 +1,11 @@
+// Na planilha, quando não foi o Emerson sozinho, diz quem fotografou no tipo do evento
+function typeWithPhotographer(item) {
+  const type = item.event_type || "";
+  if (item.photographer === "isabel") return `${type} (Fotógrafa: Isabel Honorato)`;
+  if (item.photographer === "ambos") return `${type} (Fotógrafos: Emerson e Isabel)`;
+  return type;
+}
+
 // Relatório de pagamento da AM Formaturas: cálculos e geração da planilha .xlsx
 // no mesmo formato da planilha que o Emerson preenchia à mão.
 
@@ -167,7 +175,7 @@ export async function buildReportWorkbook(ExcelJS, report, items, paymentInfo = 
     const r = first + index;
     const c = itemCosts(item, report);
     const row = ws.getRow(r);
-    const values = [dateValue(item.work_date), item.contract || "", item.place || "", item.event_type || "", n(item.amount), n(item.km), n(item.toll),
+    const values = [dateValue(item.work_date), item.contract || "", item.place || "", typeWithPhotographer(item), n(item.amount), n(item.km), n(item.toll),
       { formula: `F${r}/${kmPerLiter}*${fuelPrice}`, result: c.fuel }, { formula: `F${r}*${wearPerKm}`, result: c.wear }, n(item.food),
       { formula: `E${r}+G${r}+H${r}+I${r}+J${r}`, result: c.total }];
     values.forEach((value, i) => {
@@ -369,7 +377,7 @@ export async function buildAmStandardWorkbook(ExcelJS, report, items, paymentInf
     const c = item ? itemCosts(item, report) : { fuel: 0, wear: 0, total: 0 };
     const row = ws.getRow(r);
     const values = [
-      item ? dateValue(item.work_date) : null, item ? item.contract || "" : null, item ? item.place || "" : null, item ? item.event_type || "" : null,
+      item ? dateValue(item.work_date) : null, item ? item.contract || "" : null, item ? item.place || "" : null, item ? typeWithPhotographer(item) : null,
       item ? n(item.amount) : 0, item ? n(item.km) : 0, item ? n(item.toll) : 0,
       { formula: `F${r}/${kmPerLiter}*${fuelPrice}`, result: c.fuel }, { formula: `F${r}*${wearPerKm}`, result: c.wear },
       item ? n(item.food) : 0, { formula: `E${r}+G${r}+H${r}+I${r}+J${r}`, result: c.total },
