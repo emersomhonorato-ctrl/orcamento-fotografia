@@ -1006,6 +1006,10 @@ function drawContractParagraph(doc, cursor, text, options = {}, settings = {}) {
     doc.setFont("times", "normal");
     doc.setFontSize(10.6);
     doc.setTextColor(55, 65, 81);
+  } else if (tone === "strong") {
+    doc.setFont("times", "bold");
+    doc.setFontSize(10.8);
+    doc.setTextColor(31, 41, 55);
   } else if (tone === "intro") {
     doc.setFont("times", "normal");
     doc.setFontSize(10.9);
@@ -1057,6 +1061,14 @@ function renderContractBody(doc, cursor, contractText, settings) {
       inBulletList = false;
       hasRenderedListItem = false;
       drawContractParagraph(doc, cursor, trimmed, { tone: "heading" }, settings);
+      return;
+    }
+
+    // cláusulas que o cliente precisa ver em destaque (ex.: prazo de armazenamento das fotos)
+    if (/ARMAZENAMENTO DAS FOTOS/.test(trimmed)) {
+      inBulletList = false;
+      hasRenderedListItem = false;
+      drawContractParagraph(doc, cursor, trimmed, { tone: "strong" }, settings);
       return;
     }
 
