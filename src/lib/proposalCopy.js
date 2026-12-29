@@ -1,3 +1,4 @@
+import { focusOf } from "../../site/src/content.js";
 // Textos de venda da proposta, por tipo de evento.
 // Usados quando o orçamento nasce de um pedido do site/formulário: o texto fala do evento
 // que o cliente pediu (ex.: "festa de empresa" vira texto de confraternização, não de palestra).
@@ -175,6 +176,7 @@ export function proofFor(record = {}) {
     metrics: STUDIO_METRICS,
     testimonial: TESTIMONIALS[group] || TESTIMONIALS.geral,
     photos: PROOF_PHOTOS[group] || [],
+    focus: Object.fromEntries((PROOF_PHOTOS[group] || []).map((src) => [src, focusOf(src)])),
   };
 }
 

@@ -248,7 +248,7 @@ export default function PublicBudgetApproval({ slug }) {
             {Array.isArray(snap.proof.photos) && snap.proof.photos.length ? (
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {snap.proof.photos.map((src) => (
-                  <img key={src} src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+                  <img key={src} src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" style={{ objectPosition: snap.proof.focus?.[src] || "50% 40%" }} />
                 ))}
               </div>
             ) : null}
