@@ -138,3 +138,44 @@ export function suggestedPackagesFor(serviceName = "") {
   const list = SUGGESTED_PACKAGES[kind?.id] || SUGGESTED_PACKAGES.confraternizacao;
   return list.map((item) => ({ ...item }));
 }
+
+// ---------------------------------------------------------------------------
+// Prova social da proposta: números do estúdio, nota do Google, depoimento e fotos parecidas
+export const STUDIO_METRICS = [
+  { value: "Desde 2010", label: "fotografando histórias" },
+  { value: "+800", label: "eventos registrados" },
+  { value: "5,0 ★", label: "de nota no Google" },
+];
+
+const TESTIMONIALS = {
+  casamento: { text: "Extraordinário é o trabalho deles, super recomendo, ficamos muito satisfeitos com o resultado. Eles têm uma sensibilidade e cuidado nos detalhes que fazem total diferença.", author: "Renata Deluca" },
+  ensaio: { text: "Eles têm um olhar diferenciado e uma sensibilidade única para a fotografia. Conseguem enxergar a beleza de cada pessoa e fazer com que ela se sinta à vontade, confiante e bonita diante das câmeras.", author: "Clarice Macedo" },
+  evento: { text: "Excelente profissional. São muito atenciosos, criam um ambiente muito agradável, o que faz ficarmos à vontade, e as fotos ficam maravilhosas.", author: "Natalina Jardim de Melo Ronchi" },
+  geral: { text: "Profissional de excelência! Trabalho impecável, com um olhar sensível e muito cuidado em cada detalhe. O atendimento foi excepcional do início ao fim. Super indico de olhos fechados!", author: "Michelli Souza" },
+};
+
+// Fotos do site (public/images): só onde combinam com o trabalho
+const PROOF_PHOTOS = {
+  casamento: ["/images/galeria/04-entrada.jpg", "/images/galeria/08-emocao.jpg", "/images/galeria/11-casal-noite.jpg"],
+  ensaio: ["/images/ensaios/03-abraco.jpg", "/images/ensaios/05-por-do-sol.jpg", "/images/ensaios/01-pier.jpg"],
+};
+
+const ENSAIO_TEST = /ensaio|pr[eé].?wedding|book|fam[ií]lia|casal|gestante|gr[aá]vid|retrato|newborn/i;
+
+export function proofFor(record = {}) {
+  const info = readRequestInfo(record.notes);
+  const kind = detectEventKind(info.details, record.eventType, record.packageName);
+  const text = [info.details, record.eventType, record.packageName].filter(Boolean).join(" ");
+  let group = "geral";
+  if (kind?.id === "casamento") group = "casamento";
+  else if (kind?.id === "gestante" || ENSAIO_TEST.test(text)) group = "ensaio";
+  else if (kind) group = "evento";
+  return {
+    group,
+    metrics: STUDIO_METRICS,
+    testimonial: TESTIMONIALS[group] || TESTIMONIALS.geral,
+    photos: PROOF_PHOTOS[group] || [],
+  };
+}
+
+export const ALL_PROOF_PHOTOS = [...new Set(Object.values(PROOF_PHOTOS).flat())];
