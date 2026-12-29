@@ -1,6 +1,16 @@
 import { deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
 import { isWeddingRecord, readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
 
+const priceOf = (text) => Number(String(text || "").replace(/[^\d,]/g, "").replace(/\./g, "").replace(",", ".")) || 0;
+
+function extrasOptionsFor(record = {}) {
+  if (!isWeddingRecord(record)) return [];
+  const c = weddingContent();
+  return [...readPairs(c.wedAddons), ...readPairs(c.wedAlbums)]
+    .map(([name, value]) => ({ name, price: priceOf(value) }))
+    .filter((option) => option.name && option.price > 0);
+}
+
 // Casamento: o link mostra a proposta completa no estilo da página do site (textos e fotos da aba Site)
 function weddingSnapshot(record = {}) {
   if (!isWeddingRecord(record)) return null;
@@ -70,6 +80,12 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
       .map((pkg) => ({ name: pkg.name, price: Number(pkg.price), items: pkg.items || "", highlight: Boolean(pkg.highlight) })),
     chosenPackage: Number.isInteger(record.chosenPackage) ? record.chosenPackage : null,
     wedding: weddingSnapshot(record),
+    // extras que o cliente pode marcar no link (casamento: adicionais e álbuns da aba Site)
+    extrasOptions: extrasOptionsFor(record),
+    // Pix do sinal, mostrado depois que o cliente aprova
+    pix: String(settings.pixKey || "").trim()
+      ? { key: String(settings.pixKey).trim(), name: settings.pixName || settings.studioName || "Emerson Honorato Retratos", city: settings.pixCity || settings.studioCity || "Sideropolis" }
+      : null,
     timeline: deliveryTimeline(record),
     // números do estúdio, depoimento e fotos parecidas (mostrados na página do cliente)
     proof: (() => {

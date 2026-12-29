@@ -24,7 +24,7 @@ function Kicker({ children, className = "" }) {
   return <p className={`text-[11px] font-medium uppercase tracking-[0.32em] ${className}`}>{children}</p>;
 }
 
-export default function WeddingProposalView({ snap, data, packages, pickedIndex, onPick, total, approveRef, approvalSections, wa, expired }) {
+export default function WeddingProposalView({ snap, data, packages, pickedIndex, onPick, total, approveRef, approvalSections, wa, expired, extrasOptions = [], extrasPicked = [], onToggleExtra = () => {} }) {
   const w = snap.wedding || {};
   const photos = w.photos || {};
   const hero = photos.hero || [];
@@ -39,6 +39,33 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
   const extras = (snap.items || []).filter((item) => !item.fromPackage && item.unitPrice && canPick);
   const pct = Number((String(snap.paymentTerms || "").match(/(\d{1,3})\s*%/) || [])[1] || 0);
   const dateLine = [snap.eventDate ? formatDateBR(snap.eventDate) : "", snap.location].filter(Boolean).join("  •  ");
+
+  // linha de adicional/álbum que o cliente pode marcar
+  const optionIndex = (name) => extrasOptions.findIndex((option) => option.name === name);
+  const canAdd = canPick && !expired;
+  const PriceRow = ({ name, value }) => {
+    const index = optionIndex(name);
+    const added = index >= 0 && extrasPicked.includes(index);
+    return (
+      <li className={`flex items-center justify-between gap-3 py-3.5 ${added ? "bg-[#fbf6ea] -mx-3 px-3" : ""}`}>
+        <span className="text-xl leading-tight" style={SERIF}>{name}</span>
+        <span className="flex shrink-0 items-center gap-3">
+          <span className="text-lg" style={SERIF}>{value}</span>
+          {canAdd && index >= 0 ? (
+            <button
+              type="button"
+              onClick={() => onToggleExtra(index)}
+              aria-pressed={added}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] transition ${added ? "bg-[#a68454] text-white" : "border border-[#cdb48c] text-[#7d6340] hover:bg-[#fbf6ea]"}`}
+            >
+              {added ? "✓ Incluído" : "+ Incluir"}
+            </button>
+          ) : null}
+        </span>
+      </li>
+    );
+  };
+  const pickedExtras = extrasPicked.map((index) => extrasOptions[index]).filter(Boolean);
 
   const choose = (index) => {
     if (canPick) onPick(index);
@@ -172,12 +199,10 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
       <section className="mx-auto max-w-3xl px-6 py-16 sm:py-20">
         <Kicker className="text-center text-[#8a7d70]">Para acrescentar à sua cobertura</Kicker>
         <h2 className="mt-2 text-center text-4xl italic sm:text-5xl" style={SERIF}>{w.addonsTitle}</h2>
+        {canAdd && extrasOptions.length ? <p className="mt-3 text-center text-sm text-[#7c7066]">Toque em <strong>+ Incluir</strong> no que quiserem acrescentar: o valor já entra no total da proposta.</p> : null}
         <ul className="mt-8 divide-y divide-[#e2d7c9] border-y border-[#e2d7c9]">
           {(w.addons || []).map(([name, value], i) => (
-            <li key={i} className="flex items-baseline justify-between gap-4 py-3.5">
-              <span className="text-xl" style={SERIF}>{name}</span>
-              <span className="shrink-0 text-lg" style={SERIF}>{value}</span>
-            </li>
+            <PriceRow key={i} name={name} value={value} />
           ))}
         </ul>
         {extras.length ? (
@@ -199,10 +224,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
             {w.albumsText ? <p className="mx-auto mt-3 max-w-lg text-center text-lg italic leading-snug text-[#5a4f45]" style={SERIF}>{w.albumsText}</p> : null}
             <ul className="mt-6 divide-y divide-[#e2d7c9] border-y border-[#e2d7c9]">
               {w.albums.map(([name, value], i) => (
-                <li key={i} className="flex items-baseline justify-between gap-4 py-3.5">
-                  <span className="text-xl" style={SERIF}>{name}</span>
-                  <span className="shrink-0 text-lg" style={SERIF}>{value}</span>
-                </li>
+                <PriceRow key={i} name={name} value={value} />
               ))}
             </ul>
           </>
@@ -288,6 +310,13 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
               </div>
               <p className="text-4xl" style={SERIF}>{money(total)}</p>
             </div>
+            {pickedExtras.length ? (
+              <ul className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm text-white/75">
+                {pickedExtras.map((extra, i) => (
+                  <li key={i} className="flex justify-between gap-3"><span>+ {extra.name}</span><span>{money(extra.price)}</span></li>
+                ))}
+              </ul>
+            ) : null}
             {canPick && packages.length > 1 ? <p className="mt-3 text-xs text-white/50">Quer outro pacote? Toque em “Quero este pacote” no pacote que preferir, lá em cima.</p> : null}
           </div>
           {approvalSections}

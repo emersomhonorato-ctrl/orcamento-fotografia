@@ -1599,6 +1599,15 @@ export default function App() {
             const delta = Number(pickedPkg.price || 0) - Number(at >= 0 ? items[at].unitPrice || 0 : 0);
             pkgPatch = { chosenPackage: share.chosen_package, items: nextItems, amount: String(Number(item.amount || 0) + delta) };
           }
+          // Extras marcados pelo cliente no link (hora extra, álbum...): entram como itens e somam no valor
+          const chosenExtras = Array.isArray(share.chosen_extras) ? share.chosen_extras.filter((extra) => extra?.name) : [];
+          if (chosenExtras.length) {
+            const baseItems = pkgPatch.items || (Array.isArray(item.items) ? item.items : []);
+            const baseAmount = Number(pkgPatch.amount ?? item.amount ?? 0);
+            const extraItems = chosenExtras.map((extra) => ({ id: crypto.randomUUID(), type: /álbum/i.test(String(extra.name)) ? "Produto" : "Serviço", fromLink: true, name: extra.name, description: "Escolhido pelo cliente no link", quantity: 1, unitPrice: Number(extra.price || 0) }));
+            const extraSum = extraItems.reduce((sum, row) => sum + row.unitPrice, 0);
+            pkgPatch = { ...pkgPatch, items: [...baseItems, ...extraItems], amount: String(baseAmount + extraSum) };
+          }
           return normalizeRecord({
             ...item,
             ...pkgPatch,
@@ -1610,7 +1619,7 @@ export default function App() {
             clientCpf: item.clientCpf || cpf,
             paymentStatus: item.paymentStatus || "Pendente",
             eventDate: item.eventDate || getTodayLocalISO(),
-            notes: [item.notes, `Aprovado online por ${share.approved_name || "cliente"} (CPF ${cpf}) em ${when}${pickedPkg ? ` — pacote ${pickedPkg.name}` : ""}.`].filter(Boolean).join("\n"),
+            notes: [item.notes, `Aprovado online por ${share.approved_name || "cliente"} (CPF ${cpf}) em ${when}${pickedPkg ? ` — pacote ${pickedPkg.name}` : ""}${chosenExtras.length ? ` + ${chosenExtras.map((extra) => extra.name).join(", ")}` : ""}.`].filter(Boolean).join("\n"),
             updatedAt: nowIso,
           });
         }
@@ -1634,7 +1643,7 @@ export default function App() {
   const loadBudgetShares = useCallback(async () => {
     const { data, error } = await supabase
       .from("budget_shares")
-      .select("id, slug, event_id, status, views, last_viewed_at, responded_at, approved_name, approved_cpf, response_note, created_at, expires_at, chosen_package")
+      .select("id, slug, event_id, status, views, last_viewed_at, responded_at, approved_name, approved_cpf, response_note, created_at, expires_at, chosen_package, chosen_extras")
       .order("created_at", { ascending: false })
       .limit(1000);
     if (!error && data) applyBudgetResponses(data);
@@ -4928,6 +4937,15 @@ export default function App() {
                   <div className="space-y-2">
                     <Label>Cidade</Label>
                     <Input value={settings.studioCity} onChange={(event) => updateAppState({ settings: { ...settings, studioCity: event.target.value } })} className="rounded-2xl" />
+                  </div>
+                  <div className="space-y-2 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3">
+                    <Label>Chave Pix (para o sinal no link de aprovação)</Label>
+                    <Input value={settings.pixKey || ""} onChange={(event) => updateAppState({ settings: { ...settings, pixKey: event.target.value } })} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" className="rounded-2xl bg-white" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Input value={settings.pixName || ""} onChange={(event) => updateAppState({ settings: { ...settings, pixName: event.target.value } })} placeholder="Nome no Pix" className="rounded-2xl bg-white" />
+                      <Input value={settings.pixCity || ""} onChange={(event) => updateAppState({ settings: { ...settings, pixCity: event.target.value } })} placeholder="Cidade no Pix" className="rounded-2xl bg-white" />
+                    </div>
+                    <p className="text-xs text-slate-500">Depois que o cliente aprova pelo link, aparece o Pix do sinal já com o valor. Vale para os links criados ou reenviados depois de preencher.</p>
                   </div>
                   <div className="space-y-2">
                     <Label>Logo</Label>

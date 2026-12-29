@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import qrcode from "qrcode-generator";
+import { buildPixPayload } from "@/lib/pix";
 import WeddingProposalView from "./WeddingProposalView";
 import { supabase } from "@/supabase";
 import { formatCurrency, formatDateBR } from "@/utils/formatters";
@@ -46,6 +48,8 @@ export default function PublicBudgetApproval({ slug }) {
   const [error, setError] = useState("");
   const [picked, setPicked] = useState(null);
   const approveRef = useRef(null);
+  const [extrasPicked, setExtrasPicked] = useState([]);
+  const [pixCopied, setPixCopied] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -68,9 +72,44 @@ export default function PublicBudgetApproval({ slug }) {
   const packages = Array.isArray(snap.packages) && snap.packages.length >= 2 ? snap.packages : [];
   const basePackage = packages.length ? (Number.isInteger(snap.chosenPackage) ? snap.chosenPackage : Math.max(0, packages.findIndex((pkg) => pkg.highlight))) : null;
   const pickedIndex = packages.length ? (picked ?? basePackage) : null;
-  const total = packages.length
+  const extrasOptions = Array.isArray(snap.extrasOptions) ? snap.extrasOptions : [];
+  const extrasSum = extrasPicked.reduce((sum, index) => sum + Number(extrasOptions[index]?.price || 0), 0);
+  const total = (packages.length
     ? Number(snap.total || 0) - Number(packages[basePackage]?.price || 0) + Number(packages[pickedIndex]?.price || 0)
-    : Number(snap.total || 0);
+    : Number(snap.total || 0)) + extrasSum;
+  const toggleExtra = (index) => setExtrasPicked((current) => (current.includes(index) ? current.filter((i) => i !== index) : [...current, index].sort((a, b) => a - b)));
+
+  // Depois de aprovado: total com o pacote e os extras escolhidos, sinal e Pix
+  const approvedExtras = Array.isArray(data?.chosen_extras) ? data.chosen_extras : [];
+  const approvedTotal = (packages.length && Number.isInteger(data?.chosen_package)
+    ? Number(snap.total || 0) - Number(packages[basePackage]?.price || 0) + Number(packages[data.chosen_package]?.price || 0)
+    : Number(snap.total || 0)) + approvedExtras.reduce((sum, extra) => sum + Number(extra.price || 0), 0);
+  const depositPct = Number((String(snap.paymentTerms || "").match(/(\d{1,3})\s*%/) || [])[1] || 0);
+  const depositAmount = Math.max(0, (depositPct > 0 && depositPct < 100 ? (approvedTotal * depositPct) / 100 : approvedTotal) - Number(snap.amountPaid || 0));
+  const pixPayload = useMemo(() => {
+    if (!snap.pix?.key || !(depositAmount > 0)) return "";
+    try {
+      return buildPixPayload({ key: snap.pix.key, name: snap.pix.name, city: snap.pix.city, amount: Math.round(depositAmount * 100) / 100, txid: `ORC${String(slug).replace(/[^a-zA-Z0-9]/g, "").slice(0, 20)}` });
+    } catch {
+      return "";
+    }
+  }, [snap.pix, depositAmount, slug]);
+  const pixQr = useMemo(() => {
+    if (!pixPayload) return "";
+    const qr = qrcode(0, "M");
+    qr.addData(pixPayload);
+    qr.make();
+    return qr.createDataURL(6, 2);
+  }, [pixPayload]);
+  async function copyPix() {
+    try {
+      await navigator.clipboard.writeText(pixPayload);
+      setPixCopied(true);
+      setTimeout(() => setPixCopied(false), 2500);
+    } catch {
+      window.prompt("Copie o código Pix:", pixPayload);
+    }
+  }
   const first = String(snap.clientName || "").trim().split(/\s+/)[0];
   const wa = (text) => `https://api.whatsapp.com/send?phone=${whatsappNumber(snap.studioWhatsapp)}&text=${encodeURIComponent(text)}`;
 
@@ -88,10 +127,12 @@ export default function PublicBudgetApproval({ slug }) {
       p_name: accept ? form.name.trim() : null,
       p_cpf: accept ? form.cpf : null,
       p_note: accept ? null : declineNote.trim() || null,
-      ...(packages.length ? { p_package: accept ? pickedIndex : null } : {}),
+      ...(packages.length || extrasOptions.length ? { p_package: accept && packages.length ? pickedIndex : null } : {}),
+      ...(extrasOptions.length ? { p_extras: accept ? extrasPicked : null } : {}),
     });
     setSending(false);
     if (rpcError) return setError(rpcError.message || "Não foi possível enviar agora. Tente de novo.");
+    if (accept) setData((current) => ({ ...current, approved_name: form.name.trim(), chosen_package: packages.length ? pickedIndex : null, chosen_extras: Array.isArray(result?.extras) ? result.extras : [] }));
     setState(result?.status || (accept ? "aprovado" : "recusado"));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -118,14 +159,50 @@ export default function PublicBudgetApproval({ slug }) {
     );
   }
   if (state === "aprovado") {
+    const chosenName = packages.length && Number.isInteger(data?.chosen_package) ? packages[data.chosen_package]?.name : "";
+    const depositLabel = depositPct > 0 && depositPct < 100 ? `Sinal de ${depositPct}% para garantir a data` : "Valor para garantir a data";
     return shell(
       <>
         <p className="mt-6 text-5xl" aria-hidden="true">🎉</p>
-        <h1 className="mt-3 text-4xl sm:text-5xl" style={SERIF}>Data reservada, {first}!</h1>
+        <h1 className="mt-3 text-4xl sm:text-5xl" style={SERIF}>{snap.wedding ? `Data reservada, ${first}!` : `Tudo certo, ${first}!`}</h1>
         <p className="mt-3 text-[15px] leading-7 text-[#4a4036]">
-          Seu orçamento de <strong>{snap.eventType}</strong> foi aprovado{data?.approved_name ? ` por ${data.approved_name}` : ""}. Agora é só combinar o pagamento do sinal para garantir tudo.
+          Seu orçamento de <strong>{snap.eventType}</strong>{chosenName ? <> (pacote <strong>{chosenName}</strong>)</> : null} foi aprovado{data?.approved_name ? ` por ${data.approved_name}` : ""}.
         </p>
-        <a href={wa(`Olá, Emerson! Aprovei o orçamento de ${snap.eventType}${snap.eventDate ? ` (${formatDateBR(snap.eventDate)})` : ""}. Como faço o pagamento do sinal?`)} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex rounded-2xl bg-emerald-600 px-6 py-3.5 font-semibold text-white shadow hover:bg-emerald-700">Combinar o pagamento pelo WhatsApp</a>
+
+        <div className="mt-6 rounded-[28px] bg-white p-5 text-left shadow-[0_20px_60px_rgba(27,22,16,0.10)] sm:p-6">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#a8875a]">Resumo</p>
+          <ul className="mt-3 space-y-1.5 text-sm text-[#4a4036]">
+            <li className="flex justify-between gap-3"><span>{chosenName ? `Pacote ${chosenName}` : snap.eventType}</span><span>{formatCurrency(approvedTotal - approvedExtras.reduce((sum, extra) => sum + Number(extra.price || 0), 0))}</span></li>
+            {approvedExtras.map((extra, i) => (
+              <li key={i} className="flex justify-between gap-3"><span>+ {extra.name}</span><span>{formatCurrency(extra.price)}</span></li>
+            ))}
+            <li className="flex justify-between gap-3 border-t border-[#efe8df] pt-2 font-semibold text-[#1b1610]"><span>Total</span><span>{formatCurrency(approvedTotal)}</span></li>
+          </ul>
+
+          {pixPayload ? (
+            <div className="mt-5 rounded-2xl bg-[#f7f3ee] p-4 text-center">
+              <p className="text-sm font-semibold text-[#1b1610]">{depositLabel}</p>
+              <p className="mt-1 text-4xl" style={SERIF}>{formatCurrency(depositAmount)}</p>
+              <img src={pixQr} alt="QR Code do Pix" className="mx-auto mt-3 h-48 w-48 rounded-xl bg-white p-2" />
+              <p className="mt-2 text-xs text-[#7a6650]">Abra o app do banco, escolha Pix → ler QR Code, ou copie o código:</p>
+              <button type="button" onClick={copyPix} className="mt-3 w-full rounded-2xl bg-[#1b1610] px-5 py-3.5 text-sm font-semibold text-white">
+                {pixCopied ? "✓ Código copiado" : "Copiar Pix copia e cola"}
+              </button>
+              <p className="mt-2 break-all text-left font-mono text-[10px] leading-4 text-[#9a8b7a]">{pixPayload}</p>
+              {snap.pix?.name ? <p className="mt-2 text-xs text-[#7a6650]">Recebedor: {snap.pix.name}</p> : null}
+            </div>
+          ) : null}
+
+          <a
+            href={wa(`Olá, Emerson! Aprovei o orçamento de ${snap.eventType}${snap.eventDate ? ` (${formatDateBR(snap.eventDate)})` : ""}${chosenName ? ` — pacote ${chosenName}` : ""}. ${pixPayload ? `Paguei o sinal de ${formatCurrency(depositAmount)} pelo Pix, segue o comprovante.` : "Como faço o pagamento do sinal?"}`)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 flex w-full justify-center rounded-2xl bg-emerald-600 px-6 py-3.5 text-center font-semibold text-white shadow hover:bg-emerald-700"
+          >
+            {pixPayload ? "Enviar o comprovante pelo WhatsApp" : "Combinar o pagamento pelo WhatsApp"}
+          </a>
+          {pixPayload ? <p className="mt-2 text-center text-xs text-[#7a6650]">O restante ({formatCurrency(Math.max(0, approvedTotal - depositAmount - Number(snap.amountPaid || 0)))}) fica para depois, como combinado na proposta.</p> : null}
+        </div>
         <p className="mt-6 text-xs text-[#7a6650]">Guarde este link: ele mostra o resumo do que foi combinado.</p>
       </>,
     );
@@ -186,7 +263,7 @@ export default function PublicBudgetApproval({ slug }) {
               ) : null}
               {error ? <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
               <button type="button" disabled={sending} onClick={() => respond(true)} className="w-full rounded-2xl bg-[#1b1610] px-5 py-4 text-base font-semibold text-white shadow-lg transition hover:bg-[#2c241a] disabled:opacity-60">
-                {sending ? "Enviando…" : packages.length ? `✓ Aprovar o pacote ${packages[pickedIndex]?.name || ""}` : "✓ Aprovar orçamento"}
+                {sending ? "Enviando…" : packages.length ? `✓ Aprovar o pacote ${packages[pickedIndex]?.name || ""}${extrasPicked.length ? ` + ${extrasPicked.length} extra${extrasPicked.length > 1 ? "s" : ""}` : ""}` : "✓ Aprovar orçamento"}
               </button>
               <p className="text-center text-[11px] leading-5 text-[#7a6650]">Ao aprovar, registramos seu nome, CPF, data e hora como aceite deste orçamento e contrato.</p>
             </div>
@@ -227,6 +304,9 @@ export default function PublicBudgetApproval({ slug }) {
         total={total}
         approveRef={approveRef}
         approvalSections={approvalSections}
+        extrasOptions={extrasOptions}
+        extrasPicked={extrasPicked}
+        onToggleExtra={toggleExtra}
         wa={wa}
         expired={expired}
       />
