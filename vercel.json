@@ -73,6 +73,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/aviso/:codigo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/aviso/:codigo/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/contrato/:codigo",
       "destination": "/index.html"
     },

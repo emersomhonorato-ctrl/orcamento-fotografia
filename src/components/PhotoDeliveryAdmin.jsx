@@ -24,6 +24,21 @@ import { formatPhoneLoose } from "@/lib/phone";
 import PhoneHint from "@/components/PhoneHint";
 import DeliveredStamp, { DeliveredToggles } from "@/components/DeliveredStamp";
 
+// Contrato: fotos guardadas por 90 dias após a entrega; o aviso vai 7 dias antes (dia 83)
+const KEEP_DAYS = 90;
+const NOTICE_FROM_DAY = 83;
+const NOTICE_BASE = "https://orcamento.emersonhonoratoretratos.com.br/aviso/";
+function storageInfo(item, mark) {
+  const delivered = item.digital_delivered_at || mark?.digital_delivered_at || item.created_at;
+  if (!delivered) return null;
+  const start = new Date(delivered);
+  const deleteOn = new Date(start.getFullYear(), start.getMonth(), start.getDate() + KEEP_DAYS);
+  const today = new Date();
+  const days = Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(start.getFullYear(), start.getMonth(), start.getDate())) / 86400000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return { days, left: KEEP_DAYS - days, deleteOn: `${pad(deleteOn.getDate())}/${pad(deleteOn.getMonth() + 1)}/${deleteOn.getFullYear()}` };
+}
+
 function addDays(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
@@ -412,6 +427,31 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
     }
   }
 
+  async function sendDeletionNotice(item, mark) {
+    const info = storageInfo(item, mark);
+    const first = String(item.client_name).trim().split(/\s+/)[0];
+    const text = [
+      `Olá, ${first}! Tudo bem? 😊`,
+      "",
+      `Passando para avisar: as fotos do seu trabalho (*${item.title}*) ficam guardadas por 90 dias depois da entrega, como está no contrato.`,
+      "",
+      `🗓️ Elas serão *apagadas a partir de ${info?.deleteOn}*. Se ainda não baixou, baixe e guarde uma cópia antes dessa data.`,
+      "",
+      "Por favor, abra o link abaixo e toque em *Estou ciente* para confirmar que recebeu este aviso:",
+      `${NOTICE_BASE}${item.slug}`,
+      "",
+      "Qualquer dúvida é só me chamar. 💛",
+      "Emerson Honorato Retratos",
+    ].join("\n");
+    const url = item.client_whatsapp ? buildWhatsAppLink(item.client_whatsapp, text) : `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    openExternal(url);
+    if (!item.deletion_notice_sent_at) {
+      const sentAt = new Date().toISOString();
+      const { error } = await supabase.from("photo_deliveries").update({ deletion_notice_sent_at: sentAt }).eq("id", item.id);
+      if (!error) setDeliveries((current) => current.map((row) => (row.id === item.id ? { ...row, deletion_notice_sent_at: sentAt } : row)));
+    }
+  }
+
   function sendWhatsApp(item) {
     const first = String(item.client_name).trim().split(/\s+/)[0];
     const text = [
@@ -737,6 +777,38 @@ export default function PhotoDeliveryAdmin({ records = [] }) {
                     Atualizar fotos
                   </button>
                 </p>
+                {(() => {
+                  const info = storageInfo(item, mark);
+                  if (!info) return null;
+                  if (item.deletion_ack_at) {
+                    return (
+                      <details className="rounded-2xl bg-emerald-50 px-3 py-2 text-[11px] text-emerald-900">
+                        <summary className="cursor-pointer font-semibold">✅ Ciente da exclusão em {new Date(item.deletion_ack_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} — ver prova</summary>
+                        <div className="mt-2 space-y-1">
+                          <p><strong>Nome digitado:</strong> {item.deletion_ack_name}</p>
+                          <p><strong>Data e hora:</strong> {new Date(item.deletion_ack_at).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "medium" })}</p>
+                          <p className="break-all"><strong>Aparelho:</strong> {item.deletion_ack_agent || "—"}</p>
+                          <p className="whitespace-pre-line rounded-xl bg-white p-2 text-[11px] leading-5 text-slate-700">{item.deletion_ack_text}</p>
+                          <p>Apagar os arquivos a partir de <strong>{info.deleteOn}</strong>.</p>
+                        </div>
+                      </details>
+                    );
+                  }
+                  const due = info.days >= NOTICE_FROM_DAY;
+                  return (
+                    <div className={`flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-[11px] ${due ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-500"}`}>
+                      <span className="min-w-0 flex-1">
+                        🗂️ {info.left > 0 ? `Guardar até ${info.deleteOn} (faltam ${info.left} dias)` : `Prazo de 90 dias acabou em ${info.deleteOn}`}
+                        {item.deletion_notice_sent_at ? ` • aviso enviado em ${new Date(item.deletion_notice_sent_at).toLocaleDateString("pt-BR")}, aguardando o cliente confirmar` : due ? " • hora de mandar o aviso" : ""}
+                      </span>
+                      {due || item.deletion_notice_sent_at ? (
+                        <Button size="sm" variant="outline" className="h-8 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100" onClick={() => sendDeletionNotice(item, mark)}>
+                          <Send className="mr-1.5 h-3.5 w-3.5" />{item.deletion_notice_sent_at ? "Reenviar aviso" : "Aviso de exclusão"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })()}
                 {item.referral_code ? (
                   <p className="text-[11px] text-slate-500">🎁 Código de indicação <strong>{item.referral_code}</strong>{referralCounts[item.referral_code] ? ` • ${referralCounts[item.referral_code]} indicação(ões) recebida(s)` : ""}</p>
                 ) : null}

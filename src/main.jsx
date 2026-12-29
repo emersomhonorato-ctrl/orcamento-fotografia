@@ -15,6 +15,7 @@ import PublicHelpPage from "./components/PublicHelpPage.jsx";
 import PublicHelpFooter from "./components/PublicHelpFooter.jsx";
 import UpdateNotice from "./components/UpdateNotice.jsx";
 import PublicAlbum from "./components/album/PublicAlbum.jsx";
+import PublicDeletionNotice from "./components/PublicDeletionNotice.jsx";
 
 // Formulário público de pedido (fora do login):
 // https://orcamento.emersonhonoratoretratos.com.br/pedido  (ou /?pedido)
@@ -25,6 +26,8 @@ const deliveryMatch = window.location.pathname.match(/^\/entrega\/([a-z0-9-]{4,8
 // Aprovação de orçamento: https://orcamento.emersonhonoratoretratos.com.br/orcamento/<codigo>
 // Contrato para assinar: https://orcamento.emersonhonoratoretratos.com.br/contrato/<codigo>
 const contractMatch = window.location.pathname.match(/^\/contrato\/([a-z0-9-]{4,80})\/?$/i);
+// Aviso de exclusão das fotos (90 dias após a entrega): /aviso/<codigo da entrega>
+const noticeMatch = window.location.pathname.match(/^\/aviso\/([a-z0-9-]{4,80})\/?$/i);
 const budgetMatch = window.location.pathname.match(/^\/orcamento\/([a-z0-9-]{4,80})\/?$/i);
 // Escolha de fotos: https://orcamento.emersonhonoratoretratos.com.br/selecao/<codigo>
 const selectionMatch = window.location.pathname.match(/^\/selecao\/([a-z0-9-]{4,80})\/?$/i);
@@ -39,7 +42,7 @@ const isPublicRequestForm =
   /^\/pedido\/?$/i.test(window.location.pathname) || new URLSearchParams(window.location.search).has("pedido");
 
 // Rodapé de ajuda nas páginas dos clientes (o painel do estúdio não mostra)
-const helpContext = isHelpPage ? "ajuda" : paymentMatch ? "pagar" : selectionMatch ? "selecao" : deliveryMatch ? "entrega" : contractMatch ? "contrato" : budgetMatch ? "orcamento" : isPublicChristmasBooking ? "natal" : isPublicRequestForm ? "pedido" : "";
+const helpContext = isHelpPage ? "ajuda" : noticeMatch ? "entrega" : paymentMatch ? "pagar" : selectionMatch ? "selecao" : deliveryMatch ? "entrega" : contractMatch ? "contrato" : budgetMatch ? "orcamento" : isPublicChristmasBooking ? "natal" : isPublicRequestForm ? "pedido" : "";
 
 class PreviewErrorBoundary extends Component {
   constructor(props) {
@@ -76,7 +79,7 @@ class PreviewErrorBoundary extends Component {
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <PreviewErrorBoundary>
-      {albumMatch ? <PublicAlbum slug={albumMatch[1].toLowerCase()} /> : monthlyMatch ? <PublicMonthlyBooking token={monthlyMatch[1].toLowerCase()} /> : isHelpPage ? <PublicHelpPage /> : legalMatch ? <PublicLegalPage page={legalMatch[1].toLowerCase()} /> : paymentMatch ? <PublicPayment slug={paymentMatch[1].toLowerCase()} /> : selectionMatch ? <PublicPhotoSelection slug={selectionMatch[1].toLowerCase()} /> : deliveryMatch ? <PublicPhotoDelivery slug={deliveryMatch[1].toLowerCase()} /> : contractMatch ? <PublicContractSign slug={contractMatch[1].toLowerCase()} /> : budgetMatch ? <PublicBudgetApproval slug={budgetMatch[1].toLowerCase()} /> : isPublicChristmasBooking ? <PublicChristmasBooking /> : isPublicRequestForm ? <PublicBudgetRequestForm /> : <App />}
+      {noticeMatch ? <PublicDeletionNotice slug={noticeMatch[1].toLowerCase()} /> : albumMatch ? <PublicAlbum slug={albumMatch[1].toLowerCase()} /> : monthlyMatch ? <PublicMonthlyBooking token={monthlyMatch[1].toLowerCase()} /> : isHelpPage ? <PublicHelpPage /> : legalMatch ? <PublicLegalPage page={legalMatch[1].toLowerCase()} /> : paymentMatch ? <PublicPayment slug={paymentMatch[1].toLowerCase()} /> : selectionMatch ? <PublicPhotoSelection slug={selectionMatch[1].toLowerCase()} /> : deliveryMatch ? <PublicPhotoDelivery slug={deliveryMatch[1].toLowerCase()} /> : contractMatch ? <PublicContractSign slug={contractMatch[1].toLowerCase()} /> : budgetMatch ? <PublicBudgetApproval slug={budgetMatch[1].toLowerCase()} /> : isPublicChristmasBooking ? <PublicChristmasBooking /> : isPublicRequestForm ? <PublicBudgetRequestForm /> : <App />}
       {helpContext ? <PublicHelpFooter context={helpContext} dark={helpContext === "selecao"} /> : null}
       {import.meta.env.PROD ? <UpdateNotice /> : null}
     </PreviewErrorBoundary>
