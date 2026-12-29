@@ -1,6 +1,6 @@
 import { createPdf, pdfSafe } from "./pdfSafeText";
 import { formatCurrency, formatDateBR, getItemsTotal, getTodayLocalISO, normalizeItems } from "./formatters";
-import { INTERNAL_NOTE_PATTERN, personalIntro, proofFor } from "@/lib/proposalCopy";
+import { INTERNAL_NOTE_PATTERN, deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
 
 // ---------------------------------------------------------------------------
 // Identidade visual compartilhada pelos PDFs (orçamento, recibo, contrato, agenda)
@@ -619,7 +619,7 @@ function proofSection(doc, layout, record, settings) {
   const proof = proofFor(record);
   const photoSrcs = proof.photos.filter((src) => settings.proofPhotoData?.[src]);
   const photos = photoSrcs.map((src) => settings.proofPhotoData[src]);
-  const photoH = photos.length ? 27 : 0;
+  const photoH = photos.length ? 24 : 0;
   doc.setFont("helvetica", "italic");
   doc.setFontSize(9.2);
   const quoteLines = doc.splitTextToSize(pdfSafe(`“${proof.testimonial.text}”`), PAGE.contentWidth - 12);
@@ -634,7 +634,7 @@ function proofSection(doc, layout, record, settings) {
   proof.metrics.forEach((metric, i) => {
     const x = PAGE.marginX + i * (w + gap);
     setColor(doc, "fill", PDF_COLORS.soft);
-    doc.roundedRect(x, y0, w, 14, 2.5, 2.5, "F");
+    doc.roundedRect(x, y0, w, 13, 2.5, 2.5, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(12.5);
     setColor(doc, "text", PDF_COLORS.ink);
@@ -644,7 +644,7 @@ function proofSection(doc, layout, record, settings) {
     setColor(doc, "text", PDF_COLORS.muted);
     doc.text(pdfSafe(metric.label), x + w / 2, y0 + 11, { align: "center" });
   });
-  layout.state.y = y0 + 17;
+  layout.state.y = y0 + 15.5;
   // fotos de trabalhos parecidos
   if (photos.length) {
     layout.ensure(photoH + 4);
@@ -675,10 +675,10 @@ function proofSection(doc, layout, record, settings) {
         /* sem a foto, segue */
       }
     });
-    layout.state.y += photoH + 4;
+    layout.state.y += photoH + 3;
   }
   // depoimento
-  layout.ensure(quoteH + 4);
+  layout.ensure(quoteH);
   const qy = layout.state.y;
   setColor(doc, "fill", PDF_COLORS.goldSoft);
   doc.roundedRect(PAGE.marginX, qy, PAGE.contentWidth, quoteH, 2.5, 2.5, "F");
@@ -693,6 +693,38 @@ function proofSection(doc, layout, record, settings) {
   setColor(doc, "text", PDF_COLORS.ink);
   doc.text(pdfSafe(`${proof.testimonial.author} • avaliação 5 estrelas no Google`), PAGE.marginX + 6, qy + 6.5 + quoteLines.length * 4.4 + 1.5);
   layout.state.y = qy + quoteH + 5;
+}
+
+// Linha do tempo: reserva → dia → prévia → entrega → fotos guardadas
+function timelineSection(doc, layout, record) {
+  const steps = deliveryTimeline(record);
+  const n = steps.length;
+  const w = PAGE.contentWidth / n;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.8);
+  const wrapped = steps.map((step) => doc.splitTextToSize(pdfSafe(step.text), w - 6));
+  const h = 16 + Math.max(...wrapped.map((l) => l.length)) * 3.6;
+  layout.ensure(16 + h + 4);
+  sectionTitle(doc, layout, "Prazos");
+  const y0 = layout.state.y + 3;
+  setColor(doc, "draw", PDF_COLORS.gold);
+  doc.setLineWidth(0.5);
+  doc.line(PAGE.marginX + w / 2, y0, PAGE.marginX + w * (n - 0.5), y0);
+  steps.forEach((step, i) => {
+    const cx = PAGE.marginX + w * i + w / 2;
+    setColor(doc, "fill", i === n - 1 ? PDF_COLORS.goldSoft : PDF_COLORS.navy);
+    setColor(doc, "draw", PDF_COLORS.gold);
+    doc.circle(cx, y0, 2.4, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.6);
+    setColor(doc, "text", PDF_COLORS.ink);
+    doc.text(pdfSafe(step.title), cx, y0 + 8, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.8);
+    setColor(doc, "text", PDF_COLORS.muted);
+    doc.text(wrapped[i], cx, y0 + 12, { align: "center" });
+  });
+  layout.state.y = y0 + h;
 }
 
 // Cartões dos pacotes (Essencial / Completo / Premium), lado a lado
@@ -881,11 +913,10 @@ export function generateBudgetPDF(record = {}, settings = {}) {
   ].filter(has).join("\n");
 
   const deliveryTerms = clean(record.contractDeliveryTerms);
-  const deliveryDays = Number(record.recommendedDeliveryDays || 0);
   const deliveryText = [
     deliveries,
     deliveryTerms,
-    !has(deliveryTerms) && deliveryDays ? `Prazo estimado de entrega: até ${deliveryDays} dias.` : "",
+    // o prazo aparece na linha do tempo "Prazos"
   ].filter(has).join("\n");
 
   const comparableNote = (value) => pdfSafe(clean(value)).toLowerCase().replace(/[^a-z0-9à-ü]+/g, "");
@@ -916,6 +947,8 @@ export function generateBudgetPDF(record = {}, settings = {}) {
       : savings > 0.009 ? `De ${formatCurrency(originalTotal)} • você economiza ${formatCurrency(savings)}` : "",
   );
 
+  timelineSection(doc, layout, record);
+
   // Condições em largura total, para nada ficar espremido ou cortado
   if (conditions.some(([, text]) => has(text))) {
     sectionTitle(doc, layout, "Condições");
@@ -942,7 +975,7 @@ export function generateBudgetPDF(record = {}, settings = {}) {
     doc,
     layout,
     "Como confirmar",
-    `Para garantir a data, basta responder esta proposta pelo ${channels}. A reserva é confirmada com o pagamento do sinal. Esta proposta é válida até ${formatDateBR(validUntilISO)}; depois disso, valores e disponibilidade podem mudar.`,
+    `Responda pelo ${channels} para garantir a data; a reserva é confirmada com o sinal. Válida até ${formatDateBR(validUntilISO)}.`,
   );
 
 

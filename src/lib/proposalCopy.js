@@ -190,3 +190,22 @@ export function proofFor(record = {}) {
 }
 
 export const ALL_PROOF_PHOTOS = allProofPhotos();
+
+// ---------------------------------------------------------------------------
+// Linha do tempo da proposta: reserva → dia → prévia → entrega → guardadas 90 dias
+export function deliveryTimeline(record = {}) {
+  const days = Number(record.recommendedDeliveryDays || 0) || 30;
+  const previewPhotos = Number(record.previewPhotosCount || 0);
+  const previewHours = Number(record.previewHours || 0) || 48;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(record.eventDate || ""))
+    ? String(record.eventDate).split("-").reverse().join("/")
+    : "";
+  const steps = [
+    { title: "Reserva", text: "Contrato e sinal garantem a data" },
+    { title: "O grande dia", text: date ? `Cobertura em ${date}` : "Cobertura na data combinada" },
+  ];
+  if (previewPhotos > 0) steps.push({ title: "Prévia", text: `${previewPhotos} fotos em até ${previewHours}h` });
+  steps.push({ title: "Entrega final", text: `Galeria online em até ${days} dias` });
+  steps.push({ title: "Fotos guardadas", text: "Por 90 dias após a entrega" });
+  return steps;
+}

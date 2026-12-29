@@ -237,6 +237,28 @@ export default function ServiceModal({ open, onOpenChange, serviceForm, setServi
                 placeholder="Ex.: 15"
               />
             </div>
+            <div className="space-y-2">
+              <Label>Prévia: quantas fotos</Label>
+              <Input
+                type="number"
+                min="0"
+                value={serviceForm.previewPhotosCount || ""}
+                onChange={(event) => setServiceForm((current) => ({ ...current, previewPhotosCount: event.target.value }))}
+                className="rounded-2xl"
+                placeholder="Ex.: 30 (vazio = sem prévia)"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Prévia: em até quantas horas</Label>
+              <Input
+                type="number"
+                min="1"
+                value={serviceForm.previewHours || ""}
+                onChange={(event) => setServiceForm((current) => ({ ...current, previewHours: event.target.value }))}
+                className="rounded-2xl"
+                placeholder="Ex.: 48"
+              />
+            </div>
             <div className="space-y-2 md:col-span-2">
               <Label>Método padrão de recebimento</Label>
               <Input

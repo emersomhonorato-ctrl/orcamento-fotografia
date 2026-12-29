@@ -2068,6 +2068,8 @@ export default function App() {
       contractDeliveryTerms: record.contractDeliveryTerms || service?.contractDeliveryTerms || "",
       receiptMethod: record.receiptMethod || service?.defaultReceiptMethod || "",
       recommendedDeliveryDays: record.recommendedDeliveryDays || service?.recommendedDeliveryDays || 0,
+      previewPhotosCount: record.previewPhotosCount || service?.previewPhotosCount || 0,
+      previewHours: record.previewHours || service?.previewHours || 0,
       serviceBudgetNotes: service?.defaultBudgetNotes || "",
       serviceCommercialNotes: service?.defaultNotes || "",
     };
@@ -2084,6 +2086,8 @@ export default function App() {
       editedPhotosCount: record.editedPhotosCount || service?.editedPhotosCount || 0,
       photoSize: record.photoSize || service?.photoSize || "",
       recommendedDeliveryDays: record.recommendedDeliveryDays || service?.recommendedDeliveryDays || 0,
+      previewPhotosCount: record.previewPhotosCount || service?.previewPhotosCount || 0,
+      previewHours: record.previewHours || service?.previewHours || 0,
       receiptMethod: record.receiptMethod || service?.defaultReceiptMethod || "",
       serviceDescriptionSnapshot: record.serviceDescriptionSnapshot || service?.workDescription || record.budgetDescription || "",
     };
@@ -2274,6 +2278,8 @@ export default function App() {
       defaultBudgetValidityDays: Number(serviceForm.defaultBudgetValidityDays || 0),
       defaultReceiptMethod: serviceForm.defaultReceiptMethod || "",
       recommendedDeliveryDays: Number(serviceForm.recommendedDeliveryDays || 0),
+      previewPhotosCount: Number(serviceForm.previewPhotosCount || 0),
+      previewHours: Number(serviceForm.previewHours || 0),
       packages: normalizePackages(serviceForm.packages),
     });
 
@@ -2379,6 +2385,8 @@ export default function App() {
       notes: current.notes || getServiceSuggestedNotes(service, current.recordType) || "",
       budgetValidityDays: current.budgetValidityDays || (current.recordType === "orcamento" && service?.defaultBudgetValidityDays ? String(service.defaultBudgetValidityDays) : current.budgetValidityDays),
       recommendedDeliveryDays: current.recommendedDeliveryDays || (service?.recommendedDeliveryDays ? String(service.recommendedDeliveryDays) : ""),
+      previewPhotosCount: service?.previewPhotosCount ? String(service.previewPhotosCount) : current.previewPhotosCount || "",
+      previewHours: service?.previewHours ? String(service.previewHours) : current.previewHours || "",
       receiptReference: current.receiptReference || service?.defaultReceiptReference || "",
       receiptMethod: current.receiptMethod || service?.defaultReceiptMethod || "",
       status: shouldApplySuggestedStatus(current.status, current.recordType)

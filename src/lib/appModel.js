@@ -566,6 +566,8 @@ export function normalizeService(service) {
     defaultBudgetValidityDays: source.defaultBudgetValidityDays ? Number(source.defaultBudgetValidityDays) : "",
     defaultReceiptMethod: source.defaultReceiptMethod || source.receiptMethod || "",
     recommendedDeliveryDays: source.recommendedDeliveryDays ? Number(source.recommendedDeliveryDays) : "",
+    previewPhotosCount: source.previewPhotosCount ? Number(source.previewPhotosCount) : "",
+    previewHours: source.previewHours ? Number(source.previewHours) : "",
     packages: normalizePackages(source.packages),
   };
 }
@@ -621,6 +623,8 @@ export function normalizeRecord(record = {}) {
     paymentStatus: PAYMENT_OPTIONS.includes(source.paymentStatus) ? source.paymentStatus : "Pendente",
     budgetValidityDays: Number(source.budgetValidityDays || source.validityDays || 0),
     recommendedDeliveryDays: Number(source.recommendedDeliveryDays || source.deliveryDays || 0),
+    previewPhotosCount: Number(source.previewPhotosCount || 0),
+    previewHours: Number(source.previewHours || 0),
     receiptDate: source.receiptDate || "",
     receiptMethod: source.receiptMethod || source.paymentMethod || "",
     receiptReference: source.receiptReference || source.paymentReference || "",
