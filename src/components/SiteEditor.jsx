@@ -193,6 +193,9 @@ export default function SiteEditor({ clients = [], records = [], crm = {} }) {
         <a href={SITE_URL} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-sm text-[#7f274f] hover:underline">
           Abrir o site <ExternalLink className="h-4 w-4" />
         </a>
+        <a href={`${SITE_URL.replace(/\/$/, "")}/proposta-casamento`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm text-[#7f274f] hover:underline">
+          Proposta de casamento <ExternalLink className="h-4 w-4" />
+        </a>
       </div>
 
       {!podeEditar ? (
