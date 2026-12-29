@@ -227,6 +227,21 @@ export default function PublicBudgetApproval({ slug }) {
             </p>
           ) : null}
 
+          {Array.isArray(snap.timeline) && snap.timeline.length ? (
+            <div className="mt-5">
+              <p className="text-sm font-semibold">Prazos</p>
+              <ol className="mt-2 space-y-0">
+                {snap.timeline.map((step, index) => (
+                  <li key={index} className="relative flex gap-3 pb-3 last:pb-0">
+                    {index < snap.timeline.length - 1 ? <span className="absolute left-[7px] top-4 h-full w-px bg-[#e2d3bd]" aria-hidden="true" /> : null}
+                    <span className={`relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-[#c9a050] ${index === snap.timeline.length - 1 ? "bg-[#fbf6ea]" : "bg-[#1b1610]"}`} aria-hidden="true" />
+                    <span className="text-sm leading-5"><strong>{step.title}</strong><span className="block text-[#7a6650]">{step.text}</span></span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+
           <dl className="mt-5 space-y-3 text-sm">
             {snap.paymentTerms ? (<div><dt className="font-semibold">Pagamento</dt><dd className="mt-0.5 text-[#4a4036]">{snap.paymentTerms}</dd></div>) : null}
             {snap.deliveryTerms ? (<div><dt className="font-semibold">Entrega</dt><dd className="mt-0.5 text-[#4a4036]">{snap.deliveryTerms}</dd></div>) : null}
