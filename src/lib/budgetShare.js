@@ -36,7 +36,7 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
     // números do estúdio, depoimento e fotos parecidas (mostrados na página do cliente)
     proof: (() => {
       const proof = proofFor(record);
-      return { metrics: proof.metrics, testimonial: proof.testimonial, photos: proof.photos };
+      return { metrics: proof.metrics, testimonial: proof.testimonial, photos: proof.photos, focus: proof.focus };
     })(),
     amountPaid: Number(record.amountPaid || 0),
     paymentTerms: record.contractPaymentMethod || settings.paymentTerms || "",

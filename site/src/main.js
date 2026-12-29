@@ -1,6 +1,6 @@
 import "./styles.css";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import { defaultContent, ensaioPhotos, fieldGroups, galleryPhotos, imageAssets, imageConfigs } from "./content.js";
+import { defaultContent, ensaioPhotos, fieldGroups, focusOf, galleryPhotos, imageAssets, imageConfigs } from "./content.js";
 
 const allPhotos = [...galleryPhotos, ...ensaioPhotos];
 
@@ -315,7 +315,7 @@ const renderLanding = (content) => `
             .map(
               (photo, index) => `
           <button type="button" class="photo-wall-item reveal${[0, 3, 6, 9].includes(index) ? " photo-wall-big" : ""}" data-lightbox="${index}">
-            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" />
+            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" style="object-position:${focusOf(photo.src)}" />
             <span>${escapeHtml(photo.tag)}</span>
           </button>`,
             )
@@ -343,7 +343,7 @@ const renderLanding = (content) => `
             .map(
               (photo, index) => `
           <button type="button" class="photo-wall-item ensaios-item reveal" data-lightbox="${galleryPhotos.length + index}">
-            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" />
+            <img src="${photo.src}" alt="${escapeHtml(photo.alt)}" loading="lazy" decoding="async" style="object-position:${focusOf(photo.src)}" />
             <span>${escapeHtml(photo.tag)}</span>
           </button>`,
             )

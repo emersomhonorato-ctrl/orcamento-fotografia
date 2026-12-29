@@ -616,7 +616,8 @@ function buildBudgetItems(record) {
 // Prova social: números do estúdio, fotos parecidas e um depoimento
 function proofSection(doc, layout, record, settings) {
   const proof = proofFor(record);
-  const photos = proof.photos.map((src) => settings.proofPhotoData?.[src]).filter(Boolean);
+  const photoSrcs = proof.photos.filter((src) => settings.proofPhotoData?.[src]);
+  const photos = photoSrcs.map((src) => settings.proofPhotoData[src]);
   const photoH = photos.length ? 27 : 0;
   doc.setFont("helvetica", "italic");
   doc.setFontSize(9.2);
@@ -663,7 +664,11 @@ function proofSection(doc, layout, record, settings) {
         doc.roundedRect(x, layout.state.y, pw, photoH, 2.5, 2.5, null);
         doc.clip();
         doc.discardPath();
-        doc.addImage(data, "JPEG", x + (pw - iw) / 2, layout.state.y + (photoH - ih) / 2, iw, ih, `proof-${i}`);
+        // recorta pelo ponto de foco da foto (onde estão os rostos)
+        const [fx, fy] = String(proof.focus?.[photoSrcs[i]] || "50% 40%").split(/\s+/).map((v) => parseFloat(v) / 100);
+        const ox = Math.min(0, Math.max(pw - iw, pw / 2 - iw * fx));
+        const oy = Math.min(0, Math.max(photoH - ih, photoH / 2 - ih * fy));
+        doc.addImage(data, "JPEG", x + ox, layout.state.y + oy, iw, ih, `proof-${i}`);
         doc.restoreGraphicsState();
       } catch {
         /* sem a foto, segue */

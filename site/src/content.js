@@ -45,6 +45,29 @@ export const galleryPhotos = [
   { src: "/images/galeria/12-casal-praia.jpg", tag: "Ensaio", alt: "Casal abraçado entre pedras na praia" },
 ];
 
+// Ponto de foco de cada foto (onde estão os rostos), para recortar sem cortar ninguém
+export const photoFocus = {
+  "/images/galeria/01-preparacao.jpg": "55% 30%",
+  "/images/galeria/02-madrinhas.jpg": "55% 25%",
+  "/images/galeria/03-igreja.jpg": "50% 40%",
+  "/images/galeria/04-entrada.jpg": "55% 22%",
+  "/images/galeria/05-olhar.jpg": "60% 25%",
+  "/images/galeria/06-altar.jpg": "50% 25%",
+  "/images/galeria/07-pajens.jpg": "55% 45%",
+  "/images/galeria/08-emocao.jpg": "75% 40%",
+  "/images/galeria/09-saida.jpg": "50% 30%",
+  "/images/galeria/10-danca.jpg": "58% 30%",
+  "/images/galeria/11-casal-noite.jpg": "60% 42%",
+  "/images/galeria/12-casal-praia.jpg": "35% 50%",
+  "/images/ensaios/01-pier.jpg": "35% 45%",
+  "/images/ensaios/02-campo-carro.jpg": "52% 40%",
+  "/images/ensaios/03-abraco.jpg": "33% 35%",
+  "/images/ensaios/04-eolicas.jpg": "52% 55%",
+  "/images/ensaios/05-por-do-sol.jpg": "42% 45%",
+  "/images/ensaios/06-bicicleta.jpg": "45% 35%",
+};
+export const focusOf = (src) => photoFocus[src] || "50% 40%";
+
 // Bloco "Pré-wedding e ensaios"
 export const ensaioPhotos = [
   { src: "/images/ensaios/01-pier.jpg", tag: "Pré-wedding", alt: "Casal se beijando em um píer, em preto e branco" },

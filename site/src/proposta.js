@@ -2,7 +2,7 @@
 // Textos e valores vêm da aba Site do app (landing_content, slug "main"); sem internet usa o padrão.
 import "./proposta.css";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import { defaultContent, ensaioPhotos, galleryPhotos } from "./content.js";
+import { defaultContent, ensaioPhotos, focusOf, galleryPhotos } from "./content.js";
 
 const root = document.querySelector("#proposta");
 const LOGO = "/emerson-honorato-logo.png";
@@ -50,7 +50,7 @@ function render(c) {
     </header>
 
     <section class="pp-hero" aria-label="Capa">
-      ${heroPhotos.map((photo, i) => `<div class="pp-hero-slide${i === 0 ? " is-on" : ""}" style="background-image:url('${photo.src}')" role="img" aria-label="${esc(photo.alt)}"></div>`).join("")}
+      ${heroPhotos.map((photo, i) => `<div class="pp-hero-slide${i === 0 ? " is-on" : ""}" style="background-image:url('${photo.src}');background-position:${focusOf(photo.src)}" role="img" aria-label="${esc(photo.alt)}"></div>`).join("")}
       <div class="pp-hero-body">
         <p class="pp-year">Fotografia de casamento · ${esc(c.wedHeroYear)}</p>
         <h1>${esc(c.wedHeroTitle)}</h1>
@@ -68,8 +68,8 @@ function render(c) {
           <p class="pp-text">${esc(c.wedIntroText)}</p>
         </div>
         <div class="pp-intro-photos">
-          <img src="${galleryPhotos[4]?.src}" alt="${esc(galleryPhotos[4]?.alt)}" loading="lazy" />
-          <img src="${ensaioPhotos[2]?.src || galleryPhotos[11]?.src}" alt="${esc(ensaioPhotos[2]?.alt || "")}" loading="lazy" />
+          <img src="${galleryPhotos[4]?.src}" alt="${esc(galleryPhotos[4]?.alt)}" loading="lazy" style="object-position:${focusOf(galleryPhotos[4]?.src)}" />
+          <img src="${ensaioPhotos[2]?.src || galleryPhotos[11]?.src}" alt="${esc(ensaioPhotos[2]?.alt || "")}" loading="lazy" style="object-position:${focusOf(ensaioPhotos[2]?.src)}" />
         </div>
       </div>
     </section>
@@ -123,7 +123,7 @@ function render(c) {
 
     <section class="pp-cta">
       <div class="pp-cta-strip" aria-hidden="true">
-        ${[galleryPhotos[0], galleryPhotos[5], galleryPhotos[8], galleryPhotos[2]].map((p) => `<img src="${p.src}" alt="" loading="lazy" />`).join("")}
+        ${[galleryPhotos[0], galleryPhotos[5], galleryPhotos[8], galleryPhotos[2]].map((p) => `<img src="${p.src}" alt="" loading="lazy" style="object-position:${focusOf(p.src)}" />`).join("")}
       </div>
       <div class="pp-wrap">
         <h2 class="pp-title">${esc(c.wedCtaTitle)}</h2>

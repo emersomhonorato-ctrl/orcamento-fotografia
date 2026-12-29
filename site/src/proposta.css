@@ -118,6 +118,12 @@ section { padding: clamp(56px, 8vw, 104px) 0; }
 :focus-visible { outline: 2px solid var(--pp-gold); outline-offset: 3px; }
 
 @media (max-width: 860px) {
+  /* capa no celular: foto inteira em cima, texto embaixo (não cobre os rostos) */
+  .pp-hero { min-height: 0; display: block; padding-top: 58svh; }
+  .pp-hero-slide { inset: 0 0 auto 0; height: 58svh; }
+  .pp-hero::after { inset: 0 0 auto 0; height: 58svh; background: linear-gradient(180deg, rgba(20,14,10,.45) 0%, rgba(20,14,10,0) 30%, rgba(20,14,10,0) 70%, var(--pp-night) 100%); }
+  .pp-hero-body { padding: 8px 20px 96px; }
+  .pp-hero h1 { font-size: 48px; }
   .pp-intro, .pp-two { grid-template-columns: 1fr; }
   .pp-cards { grid-template-columns: 1fr; gap: 28px; }
   .pp-card.is-featured { transform: none; order: -1; }
