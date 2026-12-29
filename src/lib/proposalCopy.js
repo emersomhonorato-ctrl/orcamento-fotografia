@@ -113,3 +113,28 @@ export function personalIntro(record = {}) {
   const opening = `${name}preparamos esta proposta especialmente para ${what}${people}.`;
   return opening.charAt(0).toUpperCase() + opening.slice(1);
 }
+
+// Sugestão inicial de pacotes (Emerson ajusta os valores no cadastro do serviço)
+const SUGGESTED_PACKAGES = {
+  casamento: [
+    { name: "Essencial", price: 2400, highlight: false, items: "- Cobertura de cerimônia e recepção (até 4h)\n- Retratos do casal e fotos com a família\n- Cerca de 400 fotos tratadas\n- Galeria online privada" },
+    { name: "Completo", price: 3200, highlight: true, items: "- Making of, cerimônia e festa (até 7h)\n- Retratos do casal e fotos com a família\n- Cerca de 700 fotos tratadas\n- Prévia com 30 fotos em até 7 dias\n- Galeria online privada" },
+    { name: "Premium", price: 4800, highlight: false, items: "- Tudo do Completo, sem limite de horas no dia\n- Ensaio pré-wedding\n- Segundo fotógrafo na cerimônia\n- Álbum impresso\n- Prévia com 30 fotos em até 7 dias" },
+  ],
+  confraternizacao: [
+    { name: "Essencial", price: 750, highlight: false, items: "- Cobertura de até 2 horas\n- Fotos da equipe, grupos e ambientação\n- Cerca de 400 fotos tratadas\n- Galeria online privada" },
+    { name: "Completo", price: 950, highlight: true, items: "- Cobertura de até 3 horas\n- Fotos da equipe, grupos, setores e diretoria\n- Cerca de 800 fotos tratadas\n- Prévia com 30 fotos em até 48h para as redes\n- Galeria online privada" },
+    { name: "Premium", price: 1450, highlight: false, items: "- Cobertura de até 4 horas\n- Tudo do Completo\n- Retratos individuais da equipe (LinkedIn e site)\n- Vídeo curto para Instagram\n- Prévia com 30 fotos em até 48h" },
+  ],
+  corporativo: [
+    { name: "Essencial", price: 650, highlight: false, items: "- Cobertura de até 2 horas\n- Palestras, convidados e ambientação\n- Cerca de 300 fotos tratadas\n- Galeria online privada" },
+    { name: "Completo", price: 1100, highlight: true, items: "- Cobertura de até 4 horas\n- Palestras, networking, estandes e marca\n- Cerca de 600 fotos tratadas\n- Prévia com 30 fotos em até 48h\n- Galeria online privada" },
+    { name: "Premium", price: 1900, highlight: false, items: "- Cobertura do dia todo (até 8h)\n- Tudo do Completo\n- Retratos de palestrantes e diretoria\n- Vídeo curto para redes sociais\n- Prévia no mesmo dia" },
+  ],
+};
+
+export function suggestedPackagesFor(serviceName = "") {
+  const kind = detectEventKind(serviceName);
+  const list = SUGGESTED_PACKAGES[kind?.id] || SUGGESTED_PACKAGES.confraternizacao;
+  return list.map((item) => ({ ...item }));
+}

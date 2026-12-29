@@ -27,6 +27,11 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
     description: record.budgetDescription || record.serviceDescriptionSnapshot || "",
     items,
     total,
+    // pacotes para o cliente escolher (o total acompanha: total - pacote atual + pacote escolhido)
+    packages: (Array.isArray(record.packageOptions) ? record.packageOptions : [])
+      .filter((pkg) => pkg?.name && Number(pkg.price) > 0)
+      .map((pkg) => ({ name: pkg.name, price: Number(pkg.price), items: pkg.items || "", highlight: Boolean(pkg.highlight) })),
+    chosenPackage: Number.isInteger(record.chosenPackage) ? record.chosenPackage : null,
     amountPaid: Number(record.amountPaid || 0),
     paymentTerms: record.contractPaymentMethod || settings.paymentTerms || "",
     deliveryTerms: record.contractDeliveryTerms || "",

@@ -43,6 +43,7 @@ export default function PublicBudgetApproval({ slug }) {
   const [declineNote, setDeclineNote] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [picked, setPicked] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -62,6 +63,12 @@ export default function PublicBudgetApproval({ slug }) {
   }, [slug]);
 
   const snap = data?.snapshot || {};
+  const packages = Array.isArray(snap.packages) && snap.packages.length >= 2 ? snap.packages : [];
+  const basePackage = packages.length ? (Number.isInteger(snap.chosenPackage) ? snap.chosenPackage : Math.max(0, packages.findIndex((pkg) => pkg.highlight))) : null;
+  const pickedIndex = packages.length ? (picked ?? basePackage) : null;
+  const total = packages.length
+    ? Number(snap.total || 0) - Number(packages[basePackage]?.price || 0) + Number(packages[pickedIndex]?.price || 0)
+    : Number(snap.total || 0);
   const first = String(snap.clientName || "").trim().split(/\s+/)[0];
   const wa = (text) => `https://api.whatsapp.com/send?phone=${whatsappNumber(snap.studioWhatsapp)}&text=${encodeURIComponent(text)}`;
 
@@ -79,6 +86,7 @@ export default function PublicBudgetApproval({ slug }) {
       p_name: accept ? form.name.trim() : null,
       p_cpf: accept ? form.cpf : null,
       p_note: accept ? null : declineNote.trim() || null,
+      ...(packages.length ? { p_package: accept ? pickedIndex : null } : {}),
     });
     setSending(false);
     if (rpcError) return setError(rpcError.message || "Não foi possível enviar agora. Tente de novo.");
@@ -156,7 +164,40 @@ export default function PublicBudgetApproval({ slug }) {
           {snap.location ? <p className="mt-4 text-sm text-[#4a4036]">📍 {snap.location}</p> : null}
           {snap.description ? <p className="mt-4 whitespace-pre-line rounded-2xl bg-[#f7f3ee] p-4 text-sm leading-6 text-[#4a4036]">{snap.description}</p> : null}
 
-          {Array.isArray(snap.items) && snap.items.length ? (
+          {packages.length ? (
+            <div className="mt-5">
+              <p className="text-sm font-semibold">Escolha o seu pacote</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Pacotes">
+                {packages.map((pkg, index) => {
+                  const active = index === pickedIndex;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPicked(index)}
+                      className={`relative flex flex-col rounded-2xl border-2 p-4 pt-5 text-left transition ${active ? "border-[#1b1610] bg-[#fbf8f4] shadow-md" : "border-[#efe8df] bg-white hover:border-[#c9b79c]"}`}
+                    >
+                      {pkg.highlight ? <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1b1610] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#e9c77b]">Mais escolhido</span> : null}
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-lg font-semibold">{pkg.name}</span>
+                        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${active ? "border-[#1b1610] bg-[#1b1610] text-[10px] text-white" : "border-[#c9b79c]"}`}>{active ? "✓" : ""}</span>
+                      </span>
+                      <span className="mt-1 text-2xl" style={SERIF}>{formatCurrency(pkg.price)}</span>
+                      <span className="mt-2 space-y-1 text-xs leading-5 text-[#4a4036]">
+                        {String(pkg.items || "").split(/\n+/).map((line) => line.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean).map((line, i) => (
+                          <span key={i} className="flex gap-1.5"><span className="text-[#a8875a]">•</span><span>{line}</span></span>
+                        ))}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {!packages.length && Array.isArray(snap.items) && snap.items.length ? (
             <div className="mt-5 divide-y divide-[#efe8df] rounded-2xl border border-[#efe8df]">
               {snap.items.map((item, index) => (
                 <div key={index} className="flex items-start justify-between gap-4 p-4">
@@ -173,13 +214,14 @@ export default function PublicBudgetApproval({ slug }) {
           <div className="mt-5 flex items-end justify-between rounded-2xl bg-[#1b1610] px-5 py-4 text-white">
             <span className="text-sm text-white/70">Investimento total</span>
             <span className="text-right">
-              {Number(snap.originalTotal) > Number(snap.total) ? (
+              {!packages.length && Number(snap.originalTotal) > Number(snap.total) ? (
                 <span className="block text-sm text-white/60">de <span className="line-through">{formatCurrency(snap.originalTotal)}</span> por</span>
               ) : null}
-              <span className="text-3xl font-semibold" style={SERIF}>{formatCurrency(snap.total)}</span>
+              {packages.length ? <span className="block text-sm text-white/60">Pacote {packages[pickedIndex]?.name}</span> : null}
+              <span className="text-3xl font-semibold" style={SERIF}>{formatCurrency(total)}</span>
             </span>
           </div>
-          {Number(snap.originalTotal) > Number(snap.total) ? (
+          {!packages.length && Number(snap.originalTotal) > Number(snap.total) ? (
             <p className="mt-2 rounded-2xl bg-emerald-50 px-4 py-2.5 text-center text-sm font-medium text-emerald-800">
               🎉 Você economiza {formatCurrency(snap.originalTotal - snap.total)} ({Math.round(((snap.originalTotal - snap.total) / snap.originalTotal) * 100)}% de desconto)
             </p>
@@ -233,7 +275,7 @@ export default function PublicBudgetApproval({ slug }) {
               ) : null}
               {error ? <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
               <button type="button" disabled={sending} onClick={() => respond(true)} className="w-full rounded-2xl bg-[#1b1610] px-5 py-4 text-base font-semibold text-white shadow-lg transition hover:bg-[#2c241a] disabled:opacity-60">
-                {sending ? "Enviando…" : "✓ Aprovar orçamento"}
+                {sending ? "Enviando…" : packages.length ? `✓ Aprovar o pacote ${packages[pickedIndex]?.name || ""}` : "✓ Aprovar orçamento"}
               </button>
               <p className="text-center text-[11px] leading-5 text-[#7a6650]">Ao aprovar, registramos seu nome, CPF, data e hora como aceite deste orçamento e contrato.</p>
             </div>

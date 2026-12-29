@@ -418,6 +418,7 @@ export const defaultForm = {
 
 export const defaultServiceForm = {
   id: null,
+  packages: [],
   name: "",
   category: "",
   price: "",
@@ -521,6 +522,24 @@ export function deriveRecordType(record = {}) {
   return record.eventDate ? "evento" : "orcamento";
 }
 
+// Pacotes da proposta (Essencial / Completo / Premium): até 3, cada um com nome, valor, o que inclui e se é o "mais escolhido"
+export function normalizePackages(list) {
+  const rows = (Array.isArray(list) ? list : []).slice(0, 3).map((item) => ({
+    name: String(item?.name || "").trim(),
+    price: Number(item?.price || 0),
+    items: String(item?.items || "").trim(),
+    highlight: Boolean(item?.highlight),
+  }));
+  const valid = rows.filter((item) => item.name && item.price > 0);
+  if (valid.length < 2) return rows.some((item) => item.name || item.price || item.items) ? rows : [];
+  if (!valid.some((item) => item.highlight)) valid[Math.min(1, valid.length - 1)].highlight = true;
+  return valid.map((item, index, arr) => ({ ...item, highlight: item.highlight && arr.findIndex((x) => x.highlight) === index }));
+}
+
+export function hasPackages(list) {
+  return (Array.isArray(list) ? list : []).filter((item) => item?.name && Number(item?.price) > 0).length >= 2;
+}
+
 export function normalizeService(service) {
   const source = service && typeof service === "object" ? service : {};
 
@@ -547,6 +566,7 @@ export function normalizeService(service) {
     defaultBudgetValidityDays: source.defaultBudgetValidityDays ? Number(source.defaultBudgetValidityDays) : "",
     defaultReceiptMethod: source.defaultReceiptMethod || source.receiptMethod || "",
     recommendedDeliveryDays: source.recommendedDeliveryDays ? Number(source.recommendedDeliveryDays) : "",
+    packages: normalizePackages(source.packages),
   };
 }
 
@@ -613,6 +633,8 @@ export function normalizeRecord(record = {}) {
     packageName: source.packageName || source.eventType || source.serviceName || "",
     serviceDescriptionSnapshot: source.serviceDescriptionSnapshot || source.workDescription || source.budgetDescription || "",
     serviceItemsSnapshot: source.serviceItemsSnapshot || source.itemDescription || "",
+    packageOptions: normalizePackages(source.packageOptions),
+    chosenPackage: Number.isInteger(source.chosenPackage) ? source.chosenPackage : "",
     onlinePhotosCount: Number(source.onlinePhotosCount || source.digitalPhotosCount || 0),
     editedPhotosCount: Number(source.editedPhotosCount || source.printedPhotosCount || 0),
     photoSize: source.photoSize || source.photoFormat || source.printSize || "",

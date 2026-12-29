@@ -66,6 +66,8 @@ import {
   normalizeClient,
   normalizeRecord,
   normalizeService,
+  normalizePackages,
+  hasPackages,
   readLocalAppState,
   robustContractTemplate,
 } from "@/lib/appModel";
@@ -1554,8 +1556,22 @@ export default function App() {
         if (share.status === "aprovado") {
           if (deriveRecordType(item) !== "orcamento") return item;
           const cpf = String(share.approved_cpf || "").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
+          // Pacote escolhido pelo cliente no link: troca o item do pacote e o valor
+          const options = Array.isArray(item.packageOptions) ? item.packageOptions : [];
+          const pickedPkg = Number.isInteger(share.chosen_package) ? options[share.chosen_package] : null;
+          let pkgPatch = {};
+          if (pickedPkg) {
+            const items = Array.isArray(item.items) ? item.items : [];
+            const at = items.findIndex((row) => row.fromPackage);
+            const serviceName = item.eventType || item.packageName || "Serviço";
+            const newItem = { id: at >= 0 ? items[at].id : crypto.randomUUID(), type: "Serviço", fromPackage: true, name: `${serviceName} — ${pickedPkg.name}`, description: pickedPkg.items || "", quantity: 1, unitPrice: Number(pickedPkg.price || 0) };
+            const nextItems = at >= 0 ? items.map((row, i) => (i === at ? newItem : row)) : [newItem, ...items];
+            const delta = Number(pickedPkg.price || 0) - Number(at >= 0 ? items[at].unitPrice || 0 : 0);
+            pkgPatch = { chosenPackage: share.chosen_package, items: nextItems, amount: String(Number(item.amount || 0) + delta) };
+          }
           return normalizeRecord({
             ...item,
+            ...pkgPatch,
             recordType: "evento",
             status: "Confirmado",
             convertedFromBudget: true,
@@ -1564,7 +1580,7 @@ export default function App() {
             clientCpf: item.clientCpf || cpf,
             paymentStatus: item.paymentStatus || "Pendente",
             eventDate: item.eventDate || getTodayLocalISO(),
-            notes: [item.notes, `Aprovado online por ${share.approved_name || "cliente"} (CPF ${cpf}) em ${when}.`].filter(Boolean).join("\n"),
+            notes: [item.notes, `Aprovado online por ${share.approved_name || "cliente"} (CPF ${cpf}) em ${when}${pickedPkg ? ` — pacote ${pickedPkg.name}` : ""}.`].filter(Boolean).join("\n"),
             updatedAt: nowIso,
           });
         }
@@ -1588,7 +1604,7 @@ export default function App() {
   const loadBudgetShares = useCallback(async () => {
     const { data, error } = await supabase
       .from("budget_shares")
-      .select("id, slug, event_id, status, views, last_viewed_at, responded_at, approved_name, approved_cpf, response_note, created_at, expires_at")
+      .select("id, slug, event_id, status, views, last_viewed_at, responded_at, approved_name, approved_cpf, response_note, created_at, expires_at, chosen_package")
       .order("created_at", { ascending: false })
       .limit(1000);
     if (!error && data) applyBudgetResponses(data);
@@ -1813,6 +1829,7 @@ export default function App() {
     const requestTime = normalizeTime(request.event_time);
     openNewBudgetModal({
       ...(kind ? { budgetDescription: kind.about, serviceDescriptionSnapshot: kind.about, serviceItemsSnapshot: kind.included } : {}),
+      ...packagePrefill(matchedService),
       clientId: linkedClient?.id || "",
       clientName: linkedClient?.name || request.name || "",
       clientCpf: linkedClient?.cpf || String(request.cpf || "").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4"),
@@ -2231,6 +2248,7 @@ export default function App() {
       defaultBudgetValidityDays: Number(serviceForm.defaultBudgetValidityDays || 0),
       defaultReceiptMethod: serviceForm.defaultReceiptMethod || "",
       recommendedDeliveryDays: Number(serviceForm.recommendedDeliveryDays || 0),
+      packages: normalizePackages(serviceForm.packages),
     });
 
     updateAppState({
@@ -2265,9 +2283,58 @@ export default function App() {
     }));
   }
 
+  // Item do orçamento para o pacote escolhido (Essencial / Completo / Premium)
+  function buildPackageItem(serviceName, pkg) {
+    return {
+      id: crypto.randomUUID(),
+      type: "Serviço",
+      fromPackage: true,
+      name: `${serviceName || "Serviço"} — ${pkg.name}`,
+      description: pkg.items || "",
+      quantity: 1,
+      unitPrice: Number(pkg.price || 0),
+    };
+  }
+
+  function packagePrefill(service) {
+    if (!service || !hasPackages(service.packages)) return {};
+    const options = normalizePackages(service.packages);
+    const chosen = Math.max(0, options.findIndex((item) => item.highlight));
+    return {
+      packageOptions: options,
+      chosenPackage: chosen,
+      items: [buildPackageItem(service.name, options[chosen])],
+      amount: String(options[chosen].price),
+    };
+  }
+
+  // Troca o pacote escolhido no orçamento: atualiza o item e o valor
+  function choosePackage(index) {
+    setForm((current) => {
+      const pkg = (current.packageOptions || [])[index];
+      if (!pkg) return current;
+      const serviceName = current.eventType || current.packageName;
+      const items = Array.isArray(current.items) ? current.items : [];
+      const at = items.findIndex((item) => item.fromPackage);
+      const nextItems = at >= 0
+        ? items.map((item, i) => (i === at ? { ...buildPackageItem(serviceName, pkg), id: item.id } : item))
+        : [buildPackageItem(serviceName, pkg), ...items.filter((item) => item.type !== "Serviço")];
+      return { ...current, chosenPackage: index, items: nextItems, amount: String(pkg.price) };
+    });
+  }
+
+  function updatePackageOption(index, patch) {
+    setForm((current) => {
+      const options = (current.packageOptions || []).map((item, i) => (i === index ? { ...item, ...patch } : item));
+      return { ...current, packageOptions: options };
+    });
+    if (form.chosenPackage === index) setTimeout(() => choosePackage(index), 0);
+  }
+
   function applyServiceToEvent(serviceName) {
     const service = services.find((item) => item.name === serviceName);
     const nextItem = buildServiceBudgetItem(service);
+    const pack = packagePrefill(service);
 
     setForm((current) => ({
       ...current,
@@ -2295,6 +2362,9 @@ export default function App() {
         ? service?.defaultPaymentStatus || current.paymentStatus
         : current.paymentStatus,
       items: nextItem && shouldAutofillServiceItem(current.items) ? [nextItem] : current.items,
+      packageOptions: [],
+      chosenPackage: "",
+      ...(pack.packageOptions && (shouldAutofillServiceItem(current.items) || (current.items || []).every((item) => item.fromPackage)) ? pack : pack.packageOptions ? { packageOptions: pack.packageOptions } : {}),
     }));
   }
 
@@ -4986,6 +5056,8 @@ export default function App() {
         displayFormTotal={displayFormTotal}
         onApplyClient={applyClientToEvent}
         onApplyService={applyServiceToEvent}
+        onChoosePackage={choosePackage}
+        onUpdatePackage={updatePackageOption}
         onAddEmptyItem={addEmptyItem}
         onAddServiceItem={addServiceItem}
         onUpdateItem={updateItem}

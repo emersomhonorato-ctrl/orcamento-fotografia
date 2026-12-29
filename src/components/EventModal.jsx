@@ -31,6 +31,8 @@ export default function EventModal({
   displayFormTotal,
   onApplyClient,
   onApplyService,
+  onChoosePackage,
+  onUpdatePackage,
   onAddEmptyItem,
   onAddServiceItem,
   onUpdateItem,
@@ -429,6 +431,25 @@ export default function EventModal({
               placeholder="Ex.: Entrada referente ao ensaio"
             />
           </div>
+          {Array.isArray(form.packageOptions) && form.packageOptions.filter((item) => item.name && Number(item.price) > 0).length >= 2 ? (
+            <div className="space-y-2 md:col-span-2">
+              <Label>Pacotes da proposta</Label>
+              <p className="text-xs text-slate-500">A proposta mostra os pacotes e o cliente escolhe no link de aprovação. O marcado aqui é o valor atual do orçamento.</p>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {form.packageOptions.map((pkg, index) => (
+                  <div key={index} className={`space-y-1.5 rounded-2xl border p-3 ${form.chosenPackage === index ? "border-slate-900 bg-slate-50" : "border-slate-200"}`}>
+                    <label className="flex items-center gap-2 text-sm font-semibold">
+                      <input type="radio" name="pacote-orcamento" checked={form.chosenPackage === index} onChange={() => onChoosePackage?.(index)} />
+                      {pkg.name}
+                      {pkg.highlight ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">mais escolhido</span> : null}
+                    </label>
+                    <Input type="number" min="0" value={pkg.price} onChange={(event) => onUpdatePackage?.(index, { price: Number(event.target.value || 0) })} className="h-9 rounded-xl" aria-label={`Valor do pacote ${pkg.name}`} />
+                    <Textarea rows={3} value={pkg.items} onChange={(event) => onUpdatePackage?.(index, { items: event.target.value })} className="rounded-xl text-xs" aria-label={`O que inclui o pacote ${pkg.name}`} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
           <div className="space-y-2 md:col-span-2">
             <Label>Descrição do orçamento</Label>
             <Textarea

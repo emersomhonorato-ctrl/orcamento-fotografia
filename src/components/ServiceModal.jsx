@@ -6,6 +6,59 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { BUDGET_STATUS_OPTIONS, EVENT_STATUS_OPTIONS, PAYMENT_OPTIONS } from "@/lib/appModel";
+import { suggestedPackagesFor } from "@/lib/proposalCopy";
+
+const EMPTY_PACKAGES = [
+  { name: "Essencial", price: "", items: "", highlight: false },
+  { name: "Completo", price: "", items: "", highlight: true },
+  { name: "Premium", price: "", items: "", highlight: false },
+];
+
+// 3 pacotes que aparecem na proposta para o cliente escolher (opcional)
+function PackagesEditor({ serviceForm, setServiceForm }) {
+  const list = Array.isArray(serviceForm.packages) && serviceForm.packages.length ? serviceForm.packages : null;
+  const rows = list || EMPTY_PACKAGES;
+  const setRow = (index, patch) =>
+    setServiceForm((current) => {
+      const base = Array.isArray(current.packages) && current.packages.length ? current.packages : EMPTY_PACKAGES;
+      const next = base.map((row, i) => (i === index ? { ...row, ...patch } : patch.highlight ? { ...row, highlight: false } : row));
+      while (next.length < 3) next.push({ ...EMPTY_PACKAGES[next.length] });
+      return { ...current, packages: next };
+    });
+  return (
+    <div className="space-y-3 rounded-3xl border border-amber-200 bg-amber-50/50 p-4 md:col-span-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-slate-900">Pacotes da proposta <span className="font-normal text-slate-500">(opcional)</span></p>
+          <p className="text-xs text-slate-600">Com 2 ou 3 pacotes preenchidos (nome e valor), a proposta mostra as opções e o cliente escolhe no link de aprovação.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="outline" className="rounded-xl" onClick={() => setServiceForm((current) => ({ ...current, packages: suggestedPackagesFor(current.name) }))}>
+            Preencher com sugestão
+          </Button>
+          {list ? (
+            <Button type="button" size="sm" variant="ghost" className="rounded-xl text-slate-500" onClick={() => setServiceForm((current) => ({ ...current, packages: [] }))}>
+              Limpar
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        {rows.map((row, index) => (
+          <div key={index} className={`space-y-2 rounded-2xl border bg-white p-3 ${row.highlight ? "border-amber-400 ring-2 ring-amber-200" : "border-slate-200"}`}>
+            <Input value={row.name} placeholder={EMPTY_PACKAGES[index].name} onChange={(event) => setRow(index, { name: event.target.value })} className="rounded-xl font-semibold" aria-label={`Nome do pacote ${index + 1}`} />
+            <Input type="number" min="0" value={row.price} placeholder="Valor" onChange={(event) => setRow(index, { price: event.target.value })} className="rounded-xl" aria-label={`Valor do pacote ${index + 1}`} />
+            <Textarea rows={5} value={row.items} placeholder={"- O que inclui\n- Uma linha por item"} onChange={(event) => setRow(index, { items: event.target.value })} className="rounded-xl text-sm" aria-label={`O que inclui o pacote ${index + 1}`} />
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input type="radio" name="pacote-destaque" checked={Boolean(row.highlight)} onChange={() => setRow(index, { highlight: true })} />
+              Mais escolhido (destaque)
+            </label>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function ServiceModal({ open, onOpenChange, serviceForm, setServiceForm, onSave, onCancel }) {
   return (
@@ -15,6 +68,7 @@ export default function ServiceModal({ open, onOpenChange, serviceForm, setServi
           <DialogTitle className="text-2xl font-bold">{serviceForm.id ? "Editar trabalho" : "Novo trabalho"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-2 md:grid-cols-2">
+            <PackagesEditor serviceForm={serviceForm} setServiceForm={setServiceForm} />
             <div className="space-y-2 md:col-span-2">
               <Label>Nome do trabalho</Label>
               <Input

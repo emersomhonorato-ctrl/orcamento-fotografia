@@ -67,6 +67,7 @@ export function normalizeItems(items = []) {
     scopeItems: Array.isArray(item.scopeItems) ? item.scopeItems : [],
     quantity: Number(item.quantity || 1),
     unitPrice: Number(item.unitPrice || 0),
+    ...(item.fromPackage ? { fromPackage: true } : {}),
   }));
 }
 
