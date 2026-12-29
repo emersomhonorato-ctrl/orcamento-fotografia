@@ -106,7 +106,7 @@ const SiteEditor = lazyComRecarga(() => import("@/components/SiteEditor"));
 const TreatmentQueue = lazyComRecarga(() => import("@/components/TreatmentQueue"));
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
-import { ALL_PROOF_PHOTOS, detectEventKind, normalizeTime } from "@/lib/proposalCopy";
+import { allProofPhotos, detectEventKind, normalizeTime, setProofPhotosFromContent } from "@/lib/proposalCopy";
 
 const SEARCH_TABS = ["agenda"];
 const AUTH_ENABLED = String(import.meta.env.VITE_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
@@ -920,9 +920,21 @@ export default function App() {
   const [proofPhotoData, setProofPhotoData] = useState({});
   useEffect(() => {
     let active = true;
-    loadProofPhotos(ALL_PROOF_PHOTOS).then((map) => {
-      if (active) setProofPhotoData(map);
-    });
+    // fotos escolhidas na aba Site (Fotos da proposta); sem internet, usa as do site
+    supabase
+      .from("landing_content")
+      .select("content")
+      .eq("slug", "main")
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.content) setProofPhotosFromContent(data.content);
+      })
+      .catch(() => {})
+      .finally(() => {
+        loadProofPhotos(allProofPhotos()).then((map) => {
+          if (active) setProofPhotoData(map);
+        });
+      });
     return () => {
       active = false;
     };

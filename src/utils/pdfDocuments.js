@@ -117,6 +117,7 @@ export async function loadProofPhotos(paths = []) {
   const one = (src) =>
     new Promise((resolve) => {
       const img = new Image();
+      img.crossOrigin = "anonymous"; // fotos trocadas ficam no Supabase (outro endereço)
       img.onload = () => {
         const scale = Math.min(1, 700 / Math.max(img.width, img.height));
         const canvas = document.createElement("canvas");
