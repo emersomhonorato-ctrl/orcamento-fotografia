@@ -104,6 +104,7 @@ const SiteEditor = lazyComRecarga(() => import("@/components/SiteEditor"));
 const TreatmentQueue = lazyComRecarga(() => import("@/components/TreatmentQueue"));
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
+import { detectEventKind, normalizeTime } from "@/lib/proposalCopy";
 
 const SEARCH_TABS = ["agenda"];
 const AUTH_ENABLED = String(import.meta.env.VITE_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
@@ -1800,14 +1801,18 @@ export default function App() {
       || services.find((service) => requested && String(service.name || "").toLowerCase().includes(requested.split(" ")[0]));
     const noteLines = [
       request.details ? `Pedido do cliente: ${request.details}` : "",
-      request.event_time ? `Horário desejado: ${request.event_time}` : "",
+      request.event_time ? `Horário desejado: ${normalizeTime(request.event_time) || request.event_time}` : "",
       request.people ? `Pessoas/convidados: ${request.people}` : "",
       request.how_found ? `Conheceu por: ${request.how_found}${request.referred_by ? ` (indicado por ${request.referred_by})` : ""}` : "",
       request.referral_code ? `🎁 Indicação${request.referred_by ? ` de ${request.referred_by}` : ""} (código ${String(request.referral_code).toUpperCase()}): ${REFERRAL_DISCOUNT_PERCENT}% de desconto` : "",
     ].filter(Boolean);
 
     const linkedClient = findMatchingClient({ name: request.name, email: request.email, whatsapp: request.whatsapp });
+    // Texto de venda conforme o que o cliente pediu (ex.: "festa de empresa" -> confraternização)
+    const kind = detectEventKind(request.details, request.service);
+    const requestTime = normalizeTime(request.event_time);
     openNewBudgetModal({
+      ...(kind ? { budgetDescription: kind.about, serviceDescriptionSnapshot: kind.about, serviceItemsSnapshot: kind.included } : {}),
       clientId: linkedClient?.id || "",
       clientName: linkedClient?.name || request.name || "",
       clientCpf: linkedClient?.cpf || String(request.cpf || "").replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4"),
@@ -1817,7 +1822,7 @@ export default function App() {
       eventType: matchedService?.name || request.service || "",
       packageName: matchedService?.name || request.service || "",
       eventDate: request.event_date || "",
-      startTime: /^\d{1,2}:\d{2}$/.test(String(request.event_time || "").trim()) ? String(request.event_time).trim().padStart(5, "0") : "",
+      startTime: requestTime,
       location: request.location || "",
       notes: noteLines.join("\n"),
       budgetRequestId: request.id || "",
