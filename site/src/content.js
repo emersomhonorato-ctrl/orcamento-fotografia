@@ -68,6 +68,36 @@ export const photoFocus = {
 };
 export const focusOf = (src) => photoFocus[src] || "50% 40%";
 
+// Fotos da proposta de casamento e da proposta do app (trocáveis na aba Site).
+// Cada campo é uma lista: uma foto por linha, "endereço | foco".
+const photoLine = (src) => `${src} | ${photoFocus[src] || "50% 40%"}`;
+export const proposalPhotoSlots = [
+  { key: "wedPhotosHero", label: "Capa da proposta de casamento", count: 6, aspect: "4 / 5", defaults: ["/images/galeria/11-casal-noite.jpg", "/images/galeria/04-entrada.jpg", "/images/galeria/03-igreja.jpg", "/images/galeria/10-danca.jpg", "/images/galeria/12-casal-praia.jpg", "/images/galeria/06-altar.jpg"] },
+  { key: "wedPhotosIntro", label: "“Do nosso jeito”", count: 2, aspect: "3 / 4", defaults: ["/images/galeria/08-emocao.jpg", "/images/ensaios/03-abraco.jpg"] },
+  { key: "wedPhotosCta", label: "Faixa do “Vamos conversar?”", count: 4, aspect: "1 / 1", defaults: ["/images/galeria/01-preparacao.jpg", "/images/galeria/02-madrinhas.jpg", "/images/galeria/09-saida.jpg", "/images/galeria/03-igreja.jpg"] },
+  { key: "proofPhotosCasamento", label: "Orçamento de casamento (PDF e link)", count: 3, aspect: "4 / 3", defaults: ["/images/galeria/04-entrada.jpg", "/images/galeria/08-emocao.jpg", "/images/galeria/11-casal-noite.jpg"] },
+  { key: "proofPhotosEnsaio", label: "Orçamento de ensaio (PDF e link)", count: 3, aspect: "4 / 3", defaults: ["/images/ensaios/03-abraco.jpg", "/images/ensaios/05-por-do-sol.jpg", "/images/ensaios/01-pier.jpg"] },
+];
+export const proposalPhotoDefaults = Object.fromEntries(proposalPhotoSlots.map((slot) => [slot.key, slot.defaults.map(photoLine).join("\n")]));
+
+// "endereço | 50% 40%" por linha -> [{ src, focus }]
+export function readPhotoList(text, fallbackText = "") {
+  const parse = (value) =>
+    String(value || "")
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const at = line.lastIndexOf("|");
+        const src = (at > 0 ? line.slice(0, at) : line).trim();
+        const focus = (at > 0 ? line.slice(at + 1) : "").trim() || photoFocus[src] || "50% 40%";
+        return { src, focus };
+      })
+      .filter((item) => item.src);
+  const list = parse(text);
+  return list.length ? list : parse(fallbackText);
+}
+
 // Bloco "Pré-wedding e ensaios"
 export const ensaioPhotos = [
   { src: "/images/ensaios/01-pier.jpg", tag: "Pré-wedding", alt: "Casal se beijando em um píer, em preto e branco" },

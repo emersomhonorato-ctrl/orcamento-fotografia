@@ -3,7 +3,7 @@ import { ExternalLink, ImageUp, RotateCcw, Save } from "lucide-react";
 import { supabase } from "@/supabase";
 import { Button } from "@/components/ui/button";
 import SiteNumeros from "@/components/SiteNumeros";
-import { defaultContent, fieldGroups, imageConfigs } from "../../site/src/content.js";
+import { defaultContent, fieldGroups, imageConfigs, proposalPhotoDefaults, proposalPhotoSlots, readPhotoList } from "../../site/src/content.js";
 
 const SITE_URL = "https://emersonhonoratoretratos.com.br";
 const SLUG = "main";
@@ -118,6 +118,140 @@ function FotoCard({ config, conteudo, onChange }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Fotos da proposta: trocar a foto (vai para o Supabase, pasta pública) e tocar no rosto para marcar o foco
+const PHOTO_BUCKET = "entregas";
+
+function fotoParaBlob(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onerror = () => reject(new Error("Esse arquivo não parece ser uma foto."));
+    img.onload = () => {
+      const escala = Math.min(1, 1800 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * escala);
+      canvas.height = Math.round(img.height * escala);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Não consegui preparar a foto."))), "image/jpeg", 0.82);
+    };
+    img.src = url;
+  });
+}
+
+function FotoProposta({ foto, aspect, onTrocar, onFoco, onOriginal, enviando, mudou }) {
+  const inputRef = useRef(null);
+  const [x, y] = String(foto.focus || "50% 40%").split(/\s+/).map((v) => Number.parseFloat(v));
+  function marcar(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = Math.round(((e.clientX - r.left) / r.width) * 100);
+    const py = Math.round(((e.clientY - r.top) / r.height) * 100);
+    onFoco(`${Math.min(100, Math.max(0, px))}% ${Math.min(100, Math.max(0, py))}%`);
+  }
+  return (
+    <div className="rounded-2xl border border-stone-200 bg-white p-2.5">
+      <button type="button" onClick={marcar} className="relative block w-full overflow-hidden rounded-xl bg-stone-900" title="Toque no rosto para marcar o foco">
+        <img src={foto.src} alt="" className="block w-full" />
+        <span className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#7f274f]/70 shadow" style={{ left: `${x}%`, top: `${y}%` }} />
+      </button>
+      <p className="mt-1.5 text-[11px] text-stone-500">Toque no rosto para marcar o foco. Como fica:</p>
+      <div className="mt-1 overflow-hidden rounded-lg bg-stone-100" style={{ aspectRatio: aspect }}>
+        <img src={foto.src} alt="" className="h-full w-full object-cover" style={{ objectPosition: foto.focus }} />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <Button type="button" variant="outline" size="sm" disabled={enviando} onClick={() => inputRef.current?.click()}>
+          <ImageUp className="mr-1 h-4 w-4" />{enviando ? "Enviando…" : "Trocar foto"}
+        </Button>
+        {mudou ? (
+          <Button type="button" variant="ghost" size="sm" onClick={onOriginal}>Usar a original</Button>
+        ) : null}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) onTrocar(file);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FotosDaProposta({ conteudo, onChange }) {
+  const [enviando, setEnviando] = useState("");
+  const [erro, setErro] = useState("");
+  const listaDe = (slot) => {
+    const lista = readPhotoList(conteudo[slot.key], proposalPhotoDefaults[slot.key]);
+    const padrao = readPhotoList(proposalPhotoDefaults[slot.key]);
+    return Array.from({ length: slot.count }, (_, i) => lista[i] || padrao[i]).filter(Boolean);
+  };
+  const gravar = (slot, lista) => onChange({ [slot.key]: lista.map((f) => `${f.src} | ${f.focus}`).join("\n") });
+
+  async function trocar(slot, index, file) {
+    setErro("");
+    setEnviando(`${slot.key}-${index}`);
+    try {
+      const blob = await fotoParaBlob(file);
+      const path = `site/proposta/${slot.key}-${index}-${Date.now()}.jpg`;
+      const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: "image/jpeg" });
+      if (error) throw new Error(error.message);
+      const { data } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path);
+      const lista = listaDe(slot);
+      lista[index] = { src: data.publicUrl, focus: "50% 40%" };
+      gravar(slot, lista);
+    } catch (err) {
+      setErro(`Não consegui enviar a foto: ${err.message}`);
+    }
+    setEnviando("");
+  }
+
+  return (
+    <section>
+      <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-stone-500">Fotos da proposta</h3>
+      <p className="mb-3 text-xs text-stone-500">Troque as fotos da página de proposta de casamento e das propostas do app. Depois toque no rosto de cada foto para o corte não cortar ninguém, e toque em <strong>Salvar</strong>.</p>
+      {erro ? <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{erro}</p> : null}
+      <div className="space-y-5">
+        {proposalPhotoSlots.map((slot) => {
+          const lista = listaDe(slot);
+          const padrao = readPhotoList(proposalPhotoDefaults[slot.key]);
+          return (
+            <div key={slot.key}>
+              <p className="mb-2 text-sm font-semibold text-stone-800">{slot.label}</p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                {lista.map((foto, i) => (
+                  <FotoProposta
+                    key={i}
+                    foto={foto}
+                    aspect={slot.aspect}
+                    enviando={enviando === `${slot.key}-${i}`}
+                    mudou={Boolean(padrao[i]) && (foto.src !== padrao[i].src || foto.focus !== padrao[i].focus)}
+                    onTrocar={(file) => trocar(slot, i, file)}
+                    onFoco={(focus) => {
+                      const nova = [...lista];
+                      nova[i] = { ...nova[i], focus };
+                      gravar(slot, nova);
+                    }}
+                    onOriginal={() => {
+                      const nova = [...lista];
+                      nova[i] = padrao[i];
+                      gravar(slot, nova);
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 // Aba "Site": edita os textos e as fotos de emersonhonoratoretratos.com.br
 export default function SiteEditor({ clients = [], records = [], crm = {} }) {
   const [salvo, setSalvo] = useState(null); // conteúdo como está no ar
@@ -217,6 +351,8 @@ export default function SiteEditor({ clients = [], records = [], crm = {} }) {
           ))}
         </div>
       </section>
+
+      <FotosDaProposta conteudo={conteudo} onChange={mudar} />
 
       {fieldGroups.map((grupo) => (
         <section key={grupo.title}>

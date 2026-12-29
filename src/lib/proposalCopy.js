@@ -1,4 +1,4 @@
-import { focusOf } from "../../site/src/content.js";
+import { proposalPhotoDefaults, readPhotoList } from "../../site/src/content.js";
 // Textos de venda da proposta, por tipo de evento.
 // Usados quando o orçamento nasce de um pedido do site/formulário: o texto fala do evento
 // que o cliente pediu (ex.: "festa de empresa" vira texto de confraternização, não de palestra).
@@ -155,11 +155,20 @@ const TESTIMONIALS = {
   geral: { text: "Profissional de excelência! Trabalho impecável, com um olhar sensível e muito cuidado em cada detalhe. O atendimento foi excepcional do início ao fim. Super indico de olhos fechados!", author: "Michelli Souza" },
 };
 
-// Fotos do site (public/images): só onde combinam com o trabalho
-const PROOF_PHOTOS = {
-  casamento: ["/images/galeria/04-entrada.jpg", "/images/galeria/08-emocao.jpg", "/images/galeria/11-casal-noite.jpg"],
-  ensaio: ["/images/ensaios/03-abraco.jpg", "/images/ensaios/05-por-do-sol.jpg", "/images/ensaios/01-pier.jpg"],
+// Fotos de trabalhos parecidos: só onde combinam com o trabalho. Trocáveis na aba Site (Fotos da proposta).
+let PROOF_PHOTOS = {
+  casamento: readPhotoList(proposalPhotoDefaults.proofPhotosCasamento),
+  ensaio: readPhotoList(proposalPhotoDefaults.proofPhotosEnsaio),
 };
+
+// Chamado pelo app quando carrega o conteúdo do site
+export function setProofPhotosFromContent(content = {}) {
+  PROOF_PHOTOS = {
+    casamento: readPhotoList(content.proofPhotosCasamento, proposalPhotoDefaults.proofPhotosCasamento).slice(0, 3),
+    ensaio: readPhotoList(content.proofPhotosEnsaio, proposalPhotoDefaults.proofPhotosEnsaio).slice(0, 3),
+  };
+}
+export const allProofPhotos = () => [...new Set(Object.values(PROOF_PHOTOS).flat().map((photo) => photo.src))];
 
 const ENSAIO_TEST = /ensaio|pr[eé].?wedding|book|fam[ií]lia|casal|gestante|gr[aá]vid|retrato|newborn/i;
 
@@ -175,9 +184,9 @@ export function proofFor(record = {}) {
     group,
     metrics: STUDIO_METRICS,
     testimonial: TESTIMONIALS[group] || TESTIMONIALS.geral,
-    photos: PROOF_PHOTOS[group] || [],
-    focus: Object.fromEntries((PROOF_PHOTOS[group] || []).map((src) => [src, focusOf(src)])),
+    photos: (PROOF_PHOTOS[group] || []).map((photo) => photo.src),
+    focus: Object.fromEntries((PROOF_PHOTOS[group] || []).map((photo) => [photo.src, photo.focus])),
   };
 }
 
-export const ALL_PROOF_PHOTOS = [...new Set(Object.values(PROOF_PHOTOS).flat())];
+export const ALL_PROOF_PHOTOS = allProofPhotos();

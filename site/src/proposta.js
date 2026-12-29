@@ -2,7 +2,7 @@
 // Textos e valores vêm da aba Site do app (landing_content, slug "main"); sem internet usa o padrão.
 import "./proposta.css";
 import { supabase, supabaseConfigured } from "./supabase.js";
-import { defaultContent, ensaioPhotos, focusOf, galleryPhotos } from "./content.js";
+import { defaultContent, proposalPhotoDefaults, readPhotoList } from "./content.js";
 
 const root = document.querySelector("#proposta");
 const LOGO = "/emerson-honorato-logo.png";
@@ -28,7 +28,11 @@ function whatsappLink(content, message) {
 
 function render(c) {
   const wa = whatsappLink(c, `Olá, Emerson e Isabel! Vi a proposta de casamento ${c.wedHeroYear || ""} e quero conversar sobre o nosso casamento.`);
-  const heroPhotos = [galleryPhotos[10], galleryPhotos[3], galleryPhotos[1], galleryPhotos[9], galleryPhotos[11], galleryPhotos[6]].filter(Boolean);
+  // fotos trocáveis na aba Site ("endereço | foco" por linha)
+  const photos = (key) => readPhotoList(c[key], proposalPhotoDefaults[key]);
+  const heroPhotos = photos("wedPhotosHero");
+  const introPhotos = photos("wedPhotosIntro");
+  const ctaPhotos = photos("wedPhotosCta");
   const steps = lines(c.wedProcessSteps).map((line) => {
     const at = line.indexOf(":");
     const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -50,7 +54,7 @@ function render(c) {
     </header>
 
     <section class="pp-hero" aria-label="Capa">
-      ${heroPhotos.map((photo, i) => `<div class="pp-hero-slide${i === 0 ? " is-on" : ""}" style="background-image:url('${photo.src}');background-position:${focusOf(photo.src)}" role="img" aria-label="${esc(photo.alt)}"></div>`).join("")}
+      ${heroPhotos.map((photo, i) => `<div class="pp-hero-slide${i === 0 ? " is-on" : ""}" style="background-image:url('${esc(photo.src)}');background-position:${esc(photo.focus)}" role="img" aria-label="Foto de casamento"></div>`).join("")}
       <div class="pp-hero-body">
         <p class="pp-year">Fotografia de casamento · ${esc(c.wedHeroYear)}</p>
         <h1>${esc(c.wedHeroTitle)}</h1>
@@ -68,8 +72,7 @@ function render(c) {
           <p class="pp-text">${esc(c.wedIntroText)}</p>
         </div>
         <div class="pp-intro-photos">
-          <img src="${galleryPhotos[4]?.src}" alt="${esc(galleryPhotos[4]?.alt)}" loading="lazy" style="object-position:${focusOf(galleryPhotos[4]?.src)}" />
-          <img src="${ensaioPhotos[2]?.src || galleryPhotos[11]?.src}" alt="${esc(ensaioPhotos[2]?.alt || "")}" loading="lazy" style="object-position:${focusOf(ensaioPhotos[2]?.src)}" />
+          ${introPhotos.slice(0, 2).map((p) => `<img src="${esc(p.src)}" alt="Foto de casamento" loading="lazy" style="object-position:${esc(p.focus)}" />`).join("")}
         </div>
       </div>
     </section>
@@ -123,7 +126,7 @@ function render(c) {
 
     <section class="pp-cta">
       <div class="pp-cta-strip" aria-hidden="true">
-        ${[galleryPhotos[0], galleryPhotos[5], galleryPhotos[8], galleryPhotos[2]].map((p) => `<img src="${p.src}" alt="" loading="lazy" style="object-position:${focusOf(p.src)}" />`).join("")}
+        ${ctaPhotos.slice(0, 4).map((p) => `<img src="${esc(p.src)}" alt="" loading="lazy" style="object-position:${esc(p.focus)}" />`).join("")}
       </div>
       <div class="pp-wrap">
         <h2 class="pp-title">${esc(c.wedCtaTitle)}</h2>
