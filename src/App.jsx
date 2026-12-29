@@ -107,6 +107,7 @@ const TreatmentQueue = lazyComRecarga(() => import("@/components/TreatmentQueue"
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
 import { allProofPhotos, detectEventKind, normalizeTime, setProofPhotosFromContent } from "@/lib/proposalCopy";
+import { setWeddingContent } from "@/lib/weddingContent";
 
 const SEARCH_TABS = ["agenda"];
 const AUTH_ENABLED = String(import.meta.env.VITE_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
@@ -927,7 +928,10 @@ export default function App() {
       .eq("slug", "main")
       .maybeSingle()
       .then(({ data }) => {
-        if (data?.content) setProofPhotosFromContent(data.content);
+        if (data?.content) {
+          setProofPhotosFromContent(data.content);
+          setWeddingContent(data.content);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -2072,6 +2076,8 @@ export default function App() {
       previewHours: record.previewHours || service?.previewHours || 0,
       serviceBudgetNotes: service?.defaultBudgetNotes || "",
       serviceCommercialNotes: service?.defaultNotes || "",
+      // botão "Quero este pacote" do PDF de casamento abre o link de aprovação, se já existir
+      approvalLink: budgetShares[record.id]?.slug && budgetShares[record.id]?.status === "enviado" ? `${BUDGET_PUBLIC_BASE}${budgetShares[record.id].slug}` : "",
     };
   }
 

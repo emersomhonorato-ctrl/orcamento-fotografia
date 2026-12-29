@@ -1,6 +1,8 @@
 import { createPdf, pdfSafe } from "./pdfSafeText";
 import { formatCurrency, formatDateBR, getItemsTotal, getTodayLocalISO, normalizeItems } from "./formatters";
 import { INTERNAL_NOTE_PATTERN, deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
+import { isWeddingRecord } from "@/lib/weddingContent";
+import { generateWeddingProposalPDF } from "./weddingProposalPdf";
 
 // ---------------------------------------------------------------------------
 // Identidade visual compartilhada pelos PDFs (orçamento, recibo, contrato, agenda)
@@ -793,6 +795,8 @@ function packagesSection(doc, layout, packages, chosenIndex, title = "") {
 }
 
 export function generateBudgetPDF(record = {}, settings = {}) {
+  // casamento tem proposta própria, no estilo da página do site
+  if (isWeddingRecord(record) && !settings.classicBudget) return generateWeddingProposalPDF(record, settings);
   const doc = createPdf();
   const subtitle = "Proposta comercial";
   const studioName = drawPdfHeader(doc, settings, subtitle);
