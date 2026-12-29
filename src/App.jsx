@@ -81,7 +81,7 @@ import { BUDGET_PUBLIC_BASE, buildBudgetSnapshot } from "@/lib/budgetShare";
 import { makeDeliverySlug } from "@/lib/delivery";
 import { supabase } from "@/supabase";
 import { generateContractPDF, generateEventPDF } from "@/utils/pdfGenerator";
-import { generateBudgetPDF, generateReceiptPDF, preparePdfImages } from "@/utils/pdfDocuments";
+import { generateBudgetPDF, generateReceiptPDF, loadProofPhotos, preparePdfImages } from "@/utils/pdfDocuments";
 import {
   buildCommunicationMessage,
   buildCommunicationSubject,
@@ -106,7 +106,7 @@ const SiteEditor = lazyComRecarga(() => import("@/components/SiteEditor"));
 const TreatmentQueue = lazyComRecarga(() => import("@/components/TreatmentQueue"));
 import { TarefasLista } from "@/components/crm/Tasks";
 import { origemDoPedido, tarefasParaHoje } from "@/lib/crm";
-import { detectEventKind, normalizeTime } from "@/lib/proposalCopy";
+import { ALL_PROOF_PHOTOS, detectEventKind, normalizeTime } from "@/lib/proposalCopy";
 
 const SEARCH_TABS = ["agenda"];
 const AUTH_ENABLED = String(import.meta.env.VITE_AUTH_ENABLED || "false").trim().toLowerCase() === "true";
@@ -916,11 +916,25 @@ export default function App() {
       active = false;
     };
   }, [pdfImagesKey, settings.logoDataUrl, settings.signatureDataUrl]);
+  // Fotos de trabalhos parecidos para a proposta (do site, reduzidas uma vez)
+  const [proofPhotoData, setProofPhotoData] = useState({});
+  useEffect(() => {
+    let active = true;
+    loadProofPhotos(ALL_PROOF_PHOTOS).then((map) => {
+      if (active) setProofPhotoData(map);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const pdfSettings = useMemo(
-    () => (pdfImages.key === pdfImagesKey
-      ? { ...settings, logoDataUrl: pdfImages.logoDataUrl, signatureDataUrl: pdfImages.signatureDataUrl }
-      : settings),
-    [settings, pdfImages, pdfImagesKey],
+    () => ({
+      ...(pdfImages.key === pdfImagesKey
+        ? { ...settings, logoDataUrl: pdfImages.logoDataUrl, signatureDataUrl: pdfImages.signatureDataUrl }
+        : settings),
+      proofPhotoData,
+    }),
+    [settings, pdfImages, pdfImagesKey, proofPhotoData],
   );
 
   const budgetPipeline = useMemo(() => {

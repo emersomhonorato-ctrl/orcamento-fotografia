@@ -1,3 +1,4 @@
+import { proofFor } from "@/lib/proposalCopy";
 // Aprovação de orçamento pelo link: monta o "retrato" do orçamento que o cliente vai ver
 export const BUDGET_PUBLIC_BASE = "https://orcamento.emersonhonoratoretratos.com.br/orcamento/";
 
@@ -32,6 +33,11 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
       .filter((pkg) => pkg?.name && Number(pkg.price) > 0)
       .map((pkg) => ({ name: pkg.name, price: Number(pkg.price), items: pkg.items || "", highlight: Boolean(pkg.highlight) })),
     chosenPackage: Number.isInteger(record.chosenPackage) ? record.chosenPackage : null,
+    // números do estúdio, depoimento e fotos parecidas (mostrados na página do cliente)
+    proof: (() => {
+      const proof = proofFor(record);
+      return { metrics: proof.metrics, testimonial: proof.testimonial, photos: proof.photos };
+    })(),
     amountPaid: Number(record.amountPaid || 0),
     paymentTerms: record.contractPaymentMethod || settings.paymentTerms || "",
     deliveryTerms: record.contractDeliveryTerms || "",

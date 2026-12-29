@@ -234,6 +234,33 @@ export default function PublicBudgetApproval({ slug }) {
           </dl>
         </section>
 
+        {snap.proof ? (
+          <section className="rounded-[28px] bg-white p-6 shadow-sm sm:p-8">
+            <h2 className="text-2xl" style={SERIF}>Por que escolher a gente</h2>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {(snap.proof.metrics || []).map((metric) => (
+                <div key={metric.value} className="rounded-2xl bg-[#f7f3ee] px-2 py-3 text-center">
+                  <p className="text-lg font-semibold leading-tight sm:text-xl">{metric.value}</p>
+                  <p className="mt-0.5 text-[11px] leading-4 text-[#7a6650]">{metric.label}</p>
+                </div>
+              ))}
+            </div>
+            {Array.isArray(snap.proof.photos) && snap.proof.photos.length ? (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {snap.proof.photos.map((src) => (
+                  <img key={src} src={src} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+                ))}
+              </div>
+            ) : null}
+            {snap.proof.testimonial ? (
+              <blockquote className="mt-4 rounded-2xl border-l-4 border-[#c9a050] bg-[#fbf6ea] p-4">
+                <p className="text-sm italic leading-6 text-[#4a4036]">“{snap.proof.testimonial.text}”</p>
+                <footer className="mt-2 text-xs font-semibold">{snap.proof.testimonial.author} <span className="font-normal text-[#7a6650]">• ★★★★★ no Google</span></footer>
+              </blockquote>
+            ) : null}
+          </section>
+        ) : null}
+
         {snap.contractText ? (
           <section className="rounded-[28px] bg-white p-6 shadow-sm sm:p-8">
             <button type="button" onClick={() => setShowContract((v) => !v)} className="flex w-full items-center justify-between text-left">

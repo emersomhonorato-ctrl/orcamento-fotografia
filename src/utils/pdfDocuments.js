@@ -1,6 +1,6 @@
 import { createPdf, pdfSafe } from "./pdfSafeText";
 import { formatCurrency, formatDateBR, getItemsTotal, getTodayLocalISO, normalizeItems } from "./formatters";
-import { INTERNAL_NOTE_PATTERN, personalIntro } from "@/lib/proposalCopy";
+import { INTERNAL_NOTE_PATTERN, personalIntro, proofFor } from "@/lib/proposalCopy";
 
 // ---------------------------------------------------------------------------
 // Identidade visual compartilhada pelos PDFs (orçamento, recibo, contrato, agenda)
@@ -109,6 +109,31 @@ export async function preparePdfImages(settings = {}) {
   ]);
 
   return { ...settings, logoDataUrl, signatureDataUrl };
+}
+
+/** Carrega fotos do próprio site e reduz para a proposta (JPEG ~700px). Retorna { caminho: dataUrl }. */
+export async function loadProofPhotos(paths = []) {
+  if (typeof document === "undefined" || typeof Image === "undefined") return {};
+  const one = (src) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 700 / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        try {
+          resolve([src, canvas.toDataURL("image/jpeg", 0.82)]);
+        } catch {
+          resolve([src, ""]);
+        }
+      };
+      img.onerror = () => resolve([src, ""]);
+      img.src = src;
+    });
+  const pairs = await Promise.all(paths.map(one));
+  return Object.fromEntries(pairs.filter(([, data]) => data));
 }
 
 /** Cabeçalho completo (1ª página) ou compacto (páginas seguintes). Retorna o nome do estúdio. */
@@ -588,6 +613,82 @@ function buildBudgetItems(record) {
   return [{ id: "single", name: record.packageName || record.eventType || "Serviço fotográfico", description: "", quantity: 1, unitPrice: amount }];
 }
 
+// Prova social: números do estúdio, fotos parecidas e um depoimento
+function proofSection(doc, layout, record, settings) {
+  const proof = proofFor(record);
+  const photos = proof.photos.map((src) => settings.proofPhotoData?.[src]).filter(Boolean);
+  const photoH = photos.length ? 27 : 0;
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(9.2);
+  const quoteLines = doc.splitTextToSize(pdfSafe(`“${proof.testimonial.text}”`), PAGE.contentWidth - 12);
+  const quoteH = quoteLines.length * 4.4 + 12;
+  // cada parte pode ir para a página seguinte sozinha (aproveita melhor o espaço)
+  layout.ensure(16 + 17);
+  sectionTitle(doc, layout, "Por que escolher a gente");
+  // números
+  const gap = 4;
+  const w = (PAGE.contentWidth - gap * 2) / 3;
+  const y0 = layout.state.y;
+  proof.metrics.forEach((metric, i) => {
+    const x = PAGE.marginX + i * (w + gap);
+    setColor(doc, "fill", PDF_COLORS.soft);
+    doc.roundedRect(x, y0, w, 14, 2.5, 2.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12.5);
+    setColor(doc, "text", PDF_COLORS.ink);
+    doc.text(pdfSafe(metric.value).replace("★", "*"), x + w / 2, y0 + 6.6, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.6);
+    setColor(doc, "text", PDF_COLORS.muted);
+    doc.text(pdfSafe(metric.label), x + w / 2, y0 + 11, { align: "center" });
+  });
+  layout.state.y = y0 + 17;
+  // fotos de trabalhos parecidos
+  if (photos.length) {
+    layout.ensure(photoH + 4);
+    const pw = (PAGE.contentWidth - gap * (photos.length - 1)) / photos.length;
+    photos.forEach((data, i) => {
+      const x = PAGE.marginX + i * (pw + gap);
+      try {
+        const props = doc.getImageProperties(data);
+        // recorte "cover": encaixa pela altura e centraliza (o que sobra fica fora da página do cartão)
+        const ratio = props.width / props.height;
+        let iw = pw;
+        let ih = pw / ratio;
+        if (ih < photoH) {
+          ih = photoH;
+          iw = photoH * ratio;
+        }
+        doc.saveGraphicsState();
+        doc.roundedRect(x, layout.state.y, pw, photoH, 2.5, 2.5, null);
+        doc.clip();
+        doc.discardPath();
+        doc.addImage(data, "JPEG", x + (pw - iw) / 2, layout.state.y + (photoH - ih) / 2, iw, ih, `proof-${i}`);
+        doc.restoreGraphicsState();
+      } catch {
+        /* sem a foto, segue */
+      }
+    });
+    layout.state.y += photoH + 4;
+  }
+  // depoimento
+  layout.ensure(quoteH + 4);
+  const qy = layout.state.y;
+  setColor(doc, "fill", PDF_COLORS.goldSoft);
+  doc.roundedRect(PAGE.marginX, qy, PAGE.contentWidth, quoteH, 2.5, 2.5, "F");
+  setColor(doc, "fill", PDF_COLORS.gold);
+  doc.rect(PAGE.marginX, qy, 1.2, quoteH, "F");
+  doc.setFont("helvetica", "italic");
+  doc.setFontSize(9.2);
+  setColor(doc, "text", PDF_COLORS.text);
+  doc.text(quoteLines, PAGE.marginX + 6, qy + 6.5);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  setColor(doc, "text", PDF_COLORS.ink);
+  doc.text(pdfSafe(`${proof.testimonial.author} • avaliação 5 estrelas no Google`), PAGE.marginX + 6, qy + 6.5 + quoteLines.length * 4.4 + 1.5);
+  layout.state.y = qy + quoteH + 5;
+}
+
 // Cartões dos pacotes (Essencial / Completo / Premium), lado a lado
 function packagesSection(doc, layout, packages, chosenIndex, title = "") {
   const n = packages.length;
@@ -723,6 +824,8 @@ export function generateBudgetPDF(record = {}, settings = {}) {
     richText(doc, layout, scopeText);
     layout.state.y += 2;
   }
+
+  proofSection(doc, layout, record, settings);
 
   const deliveries = [
     Number(record.editedPhotosCount) ? `${record.editedPhotosCount} fotos tratadas` : "",
