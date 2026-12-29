@@ -192,7 +192,7 @@ export function proofFor(record = {}) {
 export const ALL_PROOF_PHOTOS = allProofPhotos();
 
 // ---------------------------------------------------------------------------
-// Linha do tempo da proposta: reserva → dia → prévia → entrega → guardadas 90 dias
+// Linha do tempo da proposta: reserva → dia → prévia → entrega
 export function deliveryTimeline(record = {}) {
   const days = Number(record.recommendedDeliveryDays || 0) || 30;
   const previewPhotos = Number(record.previewPhotosCount || 0);
@@ -206,6 +206,6 @@ export function deliveryTimeline(record = {}) {
   ];
   if (previewPhotos > 0) steps.push({ title: "Prévia", text: `${previewPhotos} fotos em até ${previewHours}h` });
   steps.push({ title: "Entrega final", text: `Galeria online em até ${days} dias` });
-  steps.push({ title: "Fotos guardadas", text: "Por 90 dias após a entrega" });
+  // o prazo de 90 dias de armazenamento fica só no contrato
   return steps;
 }

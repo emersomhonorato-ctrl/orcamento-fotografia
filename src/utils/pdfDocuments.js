@@ -695,7 +695,7 @@ function proofSection(doc, layout, record, settings) {
   layout.state.y = qy + quoteH + 5;
 }
 
-// Linha do tempo: reserva → dia → prévia → entrega → fotos guardadas
+// Linha do tempo: reserva → dia → prévia → entrega
 function timelineSection(doc, layout, record) {
   const steps = deliveryTimeline(record);
   const n = steps.length;
