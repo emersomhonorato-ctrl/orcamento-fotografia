@@ -14,6 +14,8 @@ export default defineConfig({
         main: path.resolve(__dirname, "index.html"),
         // Site (fan page) servido em emersonhonoratoretratos.com.br
         site: path.resolve(__dirname, "site/index.html"),
+        // Proposta de casamento: emersonhonoratoretratos.com.br/proposta-casamento
+        propostaCasamento: path.resolve(__dirname, "site/proposta-casamento.html"),
       },
     },
   },
