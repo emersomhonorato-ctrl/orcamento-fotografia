@@ -1,5 +1,6 @@
 import { createPdf, pdfSafe } from "./pdfSafeText";
 import { formatCurrency, formatDateBR, getItemsTotal, getTodayLocalISO, normalizeItems } from "./formatters";
+import { INTERNAL_NOTE_PATTERN, personalIntro } from "@/lib/proposalCopy";
 
 // ---------------------------------------------------------------------------
 // Identidade visual compartilhada pelos PDFs (orçamento, recibo, contrato, agenda)
@@ -637,11 +638,16 @@ export function generateBudgetPDF(record = {}, settings = {}) {
 
   // Descrição
   const description = clean(record.budgetDescription || record.serviceDescriptionSnapshot);
-  if (has(description)) {
-    sectionTitle(doc, layout, "Sobre o serviço");
-    richText(doc, layout, description);
-    layout.state.y += 2;
-  }
+  sectionTitle(doc, layout, "Sobre o serviço");
+  // abertura pessoal: fala com o cliente pelo nome e cita o evento dele
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.4);
+  setColor(doc, "text", PDF_COLORS.ink);
+  const introLines = doc.splitTextToSize(pdfSafe(personalIntro(record)), PAGE.contentWidth);
+  doc.text(introLines, PAGE.marginX, layout.state.y + 1);
+  layout.state.y += introLines.length * 4.8 + 2.5;
+  if (has(description)) richText(doc, layout, description);
+  layout.state.y += 2;
 
   const scope = clean(record.serviceItemsSnapshot);
   if (has(scope) && scope !== description) {
@@ -699,7 +705,8 @@ export function generateBudgetPDF(record = {}, settings = {}) {
   const comparableNote = (value) => pdfSafe(clean(value)).toLowerCase().replace(/[^a-z0-9à-ü]+/g, "");
   const noteParts = [];
   // "Conheceu por" é anotação interna: não vai para o cliente
-  const clientNotes = clean(record.notes).split("\n").filter((line) => !/^conheceu por\b/i.test(line.trim())).join("\n");
+  // Pedido, horário desejado, nº de convidados e "conheceu por" são anotações internas do pedido do site
+  const clientNotes = clean(record.notes).split("\n").filter((line) => !INTERNAL_NOTE_PATTERN.test(line.trim())).join("\n");
   [clientNotes, record.serviceBudgetNotes || record.serviceCommercialNotes].forEach((value) => {
     const text = clean(value);
     if (!has(text)) return;
