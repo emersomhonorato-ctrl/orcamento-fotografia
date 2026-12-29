@@ -581,11 +581,76 @@ function signatureBlock(doc, layout, settings, name, caption, options = {}) {
 function buildBudgetItems(record) {
   const items = normalizeItems(record.items || []).map((item, index) => {
     const source = Array.isArray(record.items) ? record.items[index] || {} : {};
-    return { ...item, description: clean(source.description || item.description || "") };
+    return { ...item, fromPackage: Boolean(source.fromPackage), description: clean(source.description || item.description || "") };
   });
   if (items.length) return items;
   const amount = Number(record.computedAmount || record.amount || 0);
   return [{ id: "single", name: record.packageName || record.eventType || "Serviço fotográfico", description: "", quantity: 1, unitPrice: amount }];
+}
+
+// Cartões dos pacotes (Essencial / Completo / Premium), lado a lado
+function packagesSection(doc, layout, packages, chosenIndex, title = "") {
+  const n = packages.length;
+  const gap = 4;
+  const w = (PAGE.contentWidth - gap * (n - 1)) / n;
+  const pad = 4;
+  const lineH = 3.9;
+  const bulletsOf = (text) => String(text || "").split(/\n+/).map((line) => line.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.2);
+  const wrapped = packages.map((pkg) => bulletsOf(pkg.items).map((line) => doc.splitTextToSize(pdfSafe(line), w - pad * 2 - 3)));
+  const bodyLines = Math.max(...wrapped.map((list) => list.reduce((sum, lines) => sum + lines.length, 0) + list.length * 0.35));
+  const top = 9; // faixa "mais escolhido"
+  const h = top + 22 + bodyLines * lineH + 4;
+  // título e cartões sempre juntos na mesma página
+  layout.ensure(h + 4 + (title ? 16 : 0));
+  if (title) sectionTitle(doc, layout, title);
+  const y0 = layout.state.y;
+  packages.forEach((pkg, i) => {
+    const x = PAGE.marginX + i * (w + gap);
+    const featured = Boolean(pkg.highlight);
+    setColor(doc, "fill", featured ? PDF_COLORS.goldSoft : PDF_COLORS.soft);
+    setColor(doc, "draw", featured ? PDF_COLORS.gold : PDF_COLORS.line);
+    doc.setLineWidth(featured ? 0.8 : 0.3);
+    doc.roundedRect(x, y0, w, h, 3, 3, "FD");
+    if (featured) {
+      setColor(doc, "fill", PDF_COLORS.navy);
+      doc.roundedRect(x, y0, w, 7, 3, 3, "F");
+      doc.rect(x, y0 + 3.5, w, 3.5, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      setColor(doc, "text", PDF_COLORS.gold);
+      doc.text("MAIS ESCOLHIDO", x + w / 2, y0 + 4.8, { align: "center" });
+    }
+    let y = y0 + top + 3;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    setColor(doc, "text", PDF_COLORS.ink);
+    doc.text(pdfSafe(pkg.name), x + pad, y);
+    y += 7.5;
+    doc.setFontSize(15);
+    doc.text(formatCurrency(pkg.price), x + pad, y);
+    y += 3;
+    setColor(doc, "draw", PDF_COLORS.line);
+    doc.setLineWidth(0.3);
+    doc.line(x + pad, y, x + w - pad, y);
+    y += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.2);
+    wrapped[i].forEach((lines) => {
+      setColor(doc, "text", PDF_COLORS.gold);
+      doc.text("•", x + pad, y);
+      setColor(doc, "text", PDF_COLORS.text);
+      doc.text(lines, x + pad + 3, y);
+      y += lines.length * lineH + 1.3;
+    });
+    if (i === chosenIndex && !featured) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(7);
+      setColor(doc, "text", PDF_COLORS.muted);
+    }
+  });
+  layout.state.y = y0 + h + 5;
 }
 
 export function generateBudgetPDF(record = {}, settings = {}) {
@@ -677,8 +742,20 @@ export function generateBudgetPDF(record = {}, settings = {}) {
       ? { ...item, description: "" }
       : item;
   });
-  sectionTitle(doc, layout, "Investimento");
-  itemsTable(doc, layout, tableItems);
+  const packages = (Array.isArray(record.packageOptions) ? record.packageOptions : []).filter((pkg) => pkg?.name && Number(pkg.price) > 0);
+  const usePackages = packages.length >= 2;
+  const chosenIndex = Number.isInteger(record.chosenPackage) ? record.chosenPackage : Math.max(0, packages.findIndex((pkg) => pkg.highlight));
+  if (usePackages) {
+    packagesSection(doc, layout, packages, chosenIndex, "Escolha o seu pacote");
+    const extras = tableItems.filter((item) => !item.fromPackage);
+    if (extras.length) {
+      sectionTitle(doc, layout, "Adicionais e descontos");
+      itemsTable(doc, layout, extras);
+    }
+  } else {
+    sectionTitle(doc, layout, "Investimento");
+    itemsTable(doc, layout, tableItems);
+  }
 
   // Condições (esquerda) + total (direita), lado a lado para economizar página
   const paymentTerms = clean(record.contractPaymentMethod || settings.paymentTerms);
@@ -723,9 +800,11 @@ export function generateBudgetPDF(record = {}, settings = {}) {
   totalBox(
     doc,
     layout,
-    "Investimento total",
+    usePackages ? `Pacote ${pdfSafe(packages[chosenIndex]?.name || "")} — total` : "Investimento total",
     formatCurrency(total),
-    savings > 0.009 ? `De ${formatCurrency(originalTotal)} • você economiza ${formatCurrency(savings)}` : "",
+    usePackages
+      ? "Escolha o seu pacote no link de aprovação."
+      : savings > 0.009 ? `De ${formatCurrency(originalTotal)} • você economiza ${formatCurrency(savings)}` : "",
   );
 
   // Condições em largura total, para nada ficar espremido ou cortado
