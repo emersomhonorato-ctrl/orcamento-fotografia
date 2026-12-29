@@ -44,7 +44,8 @@ export function readSteps(text) {
     .filter(Boolean)
     .map((line) => {
       const at = line.indexOf(":");
-      return at > 0 && at < 60 ? { title: line.slice(0, at).trim(), text: line.slice(at + 1).trim() } : { title: line, text: "" };
+      const text = at > 0 && at < 60 ? line.slice(at + 1).trim() : "";
+      return at > 0 && at < 60 ? { title: line.slice(0, at).trim(), text: text.charAt(0).toUpperCase() + text.slice(1) } : { title: line, text: "" };
     });
 }
 

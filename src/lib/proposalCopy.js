@@ -118,9 +118,9 @@ export function personalIntro(record = {}) {
 // Sugestão inicial de pacotes (Emerson ajusta os valores no cadastro do serviço)
 const SUGGESTED_PACKAGES = {
   casamento: [
-    { name: "Essencial", price: 2400, highlight: false, items: "- Cobertura de cerimônia e recepção (até 4h)\n- Retratos do casal e fotos com a família\n- Cerca de 400 fotos tratadas\n- Galeria online privada" },
-    { name: "Completo", price: 3200, highlight: true, items: "- Making of, cerimônia e festa (até 7h)\n- Retratos do casal e fotos com a família\n- Cerca de 700 fotos tratadas\n- Prévia com 30 fotos em até 7 dias\n- Galeria online privada" },
-    { name: "Premium", price: 4800, highlight: false, items: "- Tudo do Completo, sem limite de horas no dia\n- Ensaio pré-wedding\n- Segundo fotógrafo na cerimônia\n- Álbum impresso\n- Prévia com 30 fotos em até 7 dias" },
+    { name: "Essencial", price: 3400, highlight: false, items: "- Cobertura de cerimônia e recepção (até 4h)\n- Retratos do casal e fotos com a família\n- Cerca de 400 fotos tratadas\n- Galeria online privada" },
+    { name: "Completo", price: 4200, highlight: true, items: "- Making of, cerimônia e festa (até 7h)\n- Retratos do casal e fotos com a família\n- Cerca de 700 fotos tratadas\n- Prévia com 30 fotos em até 7 dias\n- Galeria online privada" },
+    { name: "Premium", price: 5800, highlight: false, items: "- Tudo do Completo, sem limite de horas no dia\n- Ensaio pré-wedding\n- Segundo fotógrafo na cerimônia\n- Álbum impresso\n- Prévia com 30 fotos em até 7 dias" },
   ],
   confraternizacao: [
     { name: "Essencial", price: 750, highlight: false, items: "- Cobertura de até 2 horas\n- Fotos da equipe, grupos e ambientação\n- Cerca de 400 fotos tratadas\n- Galeria online privada" },

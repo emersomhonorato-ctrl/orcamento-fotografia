@@ -1,4 +1,39 @@
-import { deliveryTimeline, proofFor } from "@/lib/proposalCopy";
+import { deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
+import { isWeddingRecord, readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
+
+// Casamento: o link mostra a proposta completa no estilo da página do site (textos e fotos da aba Site)
+function weddingSnapshot(record = {}) {
+  if (!isWeddingRecord(record)) return null;
+  const c = weddingContent();
+  const photos = weddingPhotos();
+  return {
+    year: /^\d{4}/.test(String(record.eventDate || "")) ? String(record.eventDate).slice(0, 4) : c.wedHeroYear || "",
+    heroTitle: c.wedHeroTitle || "Proposta de casamento",
+    heroText: c.wedHeroText || "",
+    intro: personalIntro(record),
+    aboutTitle: c.wedIntroTitle || "Do nosso jeito",
+    aboutText: c.wedIntroText || "",
+    processTitle: c.wedProcessTitle || "Antes do grande dia",
+    process: readSteps(c.wedProcessSteps),
+    packagesTitle: c.wedPackagesTitle || "Investimento",
+    packagesText: c.wedPackagesText || "",
+    packagesNote: c.wedPackagesNote || "",
+    subtitles: weddingPackages(record).map((pkg) => pkg.subtitle || ""),
+    addonsTitle: c.wedAddonsTitle || "Adicionais",
+    addons: readPairs(c.wedAddons),
+    albumsTitle: c.wedAlbumsTitle || "Álbuns",
+    albumsText: c.wedAlbumsText || "",
+    albums: readPairs(c.wedAlbums),
+    exclusiveTitle: c.wedExclusiveTitle || "",
+    exclusiveText: c.wedExclusiveText || "",
+    ctaTitle: c.wedCtaTitle || "Vamos conversar?",
+    ctaText: c.wedCtaText || "",
+    faq: readPairs(c.wedFaq),
+    photos: { hero: photos.hero.slice(0, 6), intro: photos.intro.slice(0, 2), about: photos.about.slice(0, 1), proof: photos.proof.slice(0, 3) },
+    // sem pacotes no orçamento, usa os da página do site
+    packages: weddingPackages(record).map((pkg) => ({ name: pkg.name, price: Number(pkg.price), items: readLines(pkg.items).map((line) => `- ${line}`).join("\n"), highlight: Boolean(pkg.highlight) })),
+  };
+}
 // Aprovação de orçamento pelo link: monta o "retrato" do orçamento que o cliente vai ver
 export const BUDGET_PUBLIC_BASE = "https://orcamento.emersonhonoratoretratos.com.br/orcamento/";
 
@@ -9,6 +44,7 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
       description: String(item.description && item.description !== item.name ? item.description : item.itemDescription || "").trim(),
       quantity: Number(item.quantity || 1),
       unitPrice: Number(item.unitPrice || 0),
+      fromPackage: Boolean(item.fromPackage),
     }))
     .filter((item) => item.name);
   const total = Number(record.computedAmount || record.amount || 0);
@@ -33,6 +69,7 @@ export function buildBudgetSnapshot(record = {}, settings = {}, contractText = "
       .filter((pkg) => pkg?.name && Number(pkg.price) > 0)
       .map((pkg) => ({ name: pkg.name, price: Number(pkg.price), items: pkg.items || "", highlight: Boolean(pkg.highlight) })),
     chosenPackage: Number.isInteger(record.chosenPackage) ? record.chosenPackage : null,
+    wedding: weddingSnapshot(record),
     timeline: deliveryTimeline(record),
     // números do estúdio, depoimento e fotos parecidas (mostrados na página do cliente)
     proof: (() => {
