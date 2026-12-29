@@ -72,10 +72,11 @@ export const focusOf = (src) => photoFocus[src] || "50% 40%";
 // Cada campo é uma lista: uma foto por linha, "endereço | foco".
 const photoLine = (src) => `${src} | ${photoFocus[src] || "50% 40%"}`;
 export const proposalPhotoSlots = [
-  { key: "wedPhotosHero", label: "Capa da proposta de casamento", count: 6, aspect: "4 / 5", defaults: ["/images/galeria/11-casal-noite.jpg", "/images/galeria/04-entrada.jpg", "/images/galeria/03-igreja.jpg", "/images/galeria/10-danca.jpg", "/images/galeria/12-casal-praia.jpg", "/images/galeria/06-altar.jpg"] },
-  { key: "wedPhotosIntro", label: "“Do nosso jeito”", count: 2, aspect: "3 / 4", defaults: ["/images/galeria/08-emocao.jpg", "/images/ensaios/03-abraco.jpg"] },
-  { key: "wedPhotosCta", label: "Faixa do “Vamos conversar?”", count: 4, aspect: "1 / 1", defaults: ["/images/galeria/01-preparacao.jpg", "/images/galeria/02-madrinhas.jpg", "/images/galeria/09-saida.jpg", "/images/galeria/03-igreja.jpg"] },
-  { key: "proofPhotosCasamento", label: "Orçamento de casamento (PDF e link)", count: 3, aspect: "4 / 3", defaults: ["/images/galeria/04-entrada.jpg", "/images/galeria/08-emocao.jpg", "/images/galeria/11-casal-noite.jpg"] },
+  { key: "wedPhotosHero", label: "Capa da proposta de casamento", hint: "PDF de casamento: 1ª = capa • 2ª, 3ª e 4ª = páginas dos pacotes Essencial, Completo e Premium", count: 6, aspect: "4 / 5", defaults: ["/images/galeria/11-casal-noite.jpg", "/images/galeria/04-entrada.jpg", "/images/galeria/03-igreja.jpg", "/images/galeria/10-danca.jpg", "/images/galeria/12-casal-praia.jpg", "/images/galeria/06-altar.jpg"] },
+  { key: "wedPhotosIntro", label: "“Do nosso jeito”", hint: "PDF de casamento: 1ª = página do contato (fundo escuro) • 2ª = foto redonda de “Antes do grande dia”", count: 2, aspect: "3 / 4", defaults: ["/images/galeria/08-emocao.jpg", "/images/ensaios/03-abraco.jpg"] },
+  { key: "wedPhotosCta", label: "Faixa do “Vamos conversar?”", hint: "PDF de casamento: 1ª = página dos adicionais", count: 4, aspect: "1 / 1", defaults: ["/images/galeria/01-preparacao.jpg", "/images/galeria/02-madrinhas.jpg", "/images/galeria/09-saida.jpg", "/images/galeria/03-igreja.jpg"] },
+  { key: "wedPhotoAbout", label: "Foto de vocês dois", hint: "PDF de casamento: página “Oi, nós somos Emerson e Isabel”", count: 1, aspect: "3 / 4", defaults: ["/images/quem-somos.jpg"] },
+  { key: "proofPhotosCasamento", label: "Orçamento de casamento (PDF e link)", hint: "PDF de casamento: as 3 fotos de “Por que nós”", count: 3, aspect: "4 / 3", defaults: ["/images/galeria/04-entrada.jpg", "/images/galeria/08-emocao.jpg", "/images/galeria/11-casal-noite.jpg"] },
   { key: "proofPhotosEnsaio", label: "Orçamento de ensaio (PDF e link)", count: 3, aspect: "4 / 3", defaults: ["/images/ensaios/03-abraco.jpg", "/images/ensaios/05-por-do-sol.jpg", "/images/ensaios/01-pier.jpg"] },
 ];
 export const proposalPhotoDefaults = Object.fromEntries(proposalPhotoSlots.map((slot) => [slot.key, slot.defaults.map(photoLine).join("\n")]));

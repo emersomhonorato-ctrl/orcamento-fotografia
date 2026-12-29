@@ -21,7 +21,7 @@ export function isWeddingRecord(record = {}) {
 
 export function weddingPhotos() {
   const list = (key) => readPhotoList(CONTENT[key], proposalPhotoDefaults[key]);
-  return { hero: list("wedPhotosHero"), intro: list("wedPhotosIntro"), cta: list("wedPhotosCta"), proof: list("proofPhotosCasamento") };
+  return { hero: list("wedPhotosHero"), intro: list("wedPhotosIntro"), cta: list("wedPhotosCta"), proof: list("proofPhotosCasamento"), about: list("wedPhotoAbout") };
 }
 
 // "Item | Valor" por linha

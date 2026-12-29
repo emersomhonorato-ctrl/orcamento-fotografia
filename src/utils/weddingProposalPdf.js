@@ -277,7 +277,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   const [images, logos, aboutUs] = await Promise.all([
     Promise.all([...new Set(wanted)].map(async (src) => [src, await loadImage(src)])).then(Object.fromEntries),
     loadLogos(),
-    loadImage("/images/quem-somos.jpg", 1100),
+    loadImage(photos.about[0]?.src || "/images/quem-somos.jpg", 1100),
   ]);
   const img = (p) => images[p?.src] || "";
 
@@ -331,7 +331,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   ovalPage(doc, ctx, 2);
   caps(doc, "Proposta de fotografia para casamento", W / 2, 24);
   const aboutTop = 36;
-  photo(doc, aboutUs, M + 2, aboutTop, 66, 92, "50% 35%");
+  photo(doc, aboutUs, M + 2, aboutTop, 66, 92, photos.about[0]?.focus || "50% 35%");
   const tx = M + 75;
   caps(doc, "Fotógrafos de casamento", tx, aboutTop + 4, { align: "left", size: 5.4 });
   serif(doc, "Oi, nós somos\nEmerson e Isabel", tx, aboutTop + 14, { size: 17, align: "left" });

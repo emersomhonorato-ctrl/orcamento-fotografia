@@ -221,7 +221,8 @@ function FotosDaProposta({ conteudo, onChange }) {
           const padrao = readPhotoList(proposalPhotoDefaults[slot.key]);
           return (
             <div key={slot.key}>
-              <p className="mb-2 text-sm font-semibold text-stone-800">{slot.label}</p>
+              <p className={`${slot.hint ? "" : "mb-2 "}text-sm font-semibold text-stone-800`}>{slot.label}</p>
+              {slot.hint ? <p className="mb-2 text-xs text-stone-500">{slot.hint}</p> : null}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                 {lista.map((foto, i) => (
                   <FotoProposta
