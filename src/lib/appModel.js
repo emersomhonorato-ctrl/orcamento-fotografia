@@ -236,6 +236,8 @@ CLÁUSULA 3 – PRAZO DE ENTREGA
 
 A entrega das imagens será realizada por {FORMA_ENTREGA}, no prazo de até {PRAZO_ENTREGA} dias, contados a partir da data do evento/ensaio.
 
+Parágrafo único – ARMAZENAMENTO DAS FOTOS: Após a entrega, as fotos ficarão disponíveis para download e guardadas pelo CONTRATADO por 90 (noventa) dias. É responsabilidade do CONTRATANTE baixar e manter cópia dos arquivos. Após esse prazo, os arquivos poderão ser excluídos definitivamente, sem garantia de recuperação.
+
 CLÁUSULA 4 – VALOR E FORMA DE PAGAMENTO
 
 O valor total do serviço é de:
@@ -659,7 +661,14 @@ export function normalizeAppState(raw) {
     const value = String(template || "");
     if (!value) return value;
 
-    return value.replace(
+    const withStorage = value.includes("90 (noventa) dias") || !value.includes("contados a partir da data do evento/ensaio.")
+      ? value
+      : value.replace(
+          "contados a partir da data do evento/ensaio.",
+          "contados a partir da data do evento/ensaio.\n\nParágrafo único – ARMAZENAMENTO DAS FOTOS: Após a entrega, as fotos ficarão disponíveis para download e guardadas pelo CONTRATADO por 90 (noventa) dias. É responsabilidade do CONTRATANTE baixar e manter cópia dos arquivos. Após esse prazo, os arquivos poderão ser excluídos definitivamente, sem garantia de recuperação.",
+        );
+
+    return withStorage.replace(
       /O serviço inclui:\n\nCobertura fotográfica conforme tempo contratado\nDireção durante o ensaio\/evento\nSeleção e tratamento profissional das imagens\nEntrega digital das fotografias em alta resolução\n\n/s,
       "",
     );
