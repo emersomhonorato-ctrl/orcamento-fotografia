@@ -7,6 +7,10 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/supabase";
 import {
   BOOKING_CAMPAIGN_ID,
+  campaignStats,
+  getCampaignId,
+  pickCurrentCampaign,
+  setCampaignId,
   addMinutesToTime,
   buildSlotTimes,
   capitalize,
@@ -26,6 +30,7 @@ import { buildPixPayload } from "@/lib/pix";
 import { openExternal } from "@/lib/openExternal";
 import { PAY_PUBLIC_BASE } from "@/lib/payments";
 import BookingLeadsPanel from "@/components/BookingLeadsPanel";
+import RealizedCampaigns from "@/components/RealizedCampaigns";
 import { paymentDeadline } from "@/components/OverdueBookingsAlert";
 import { PHOTOGRAPHER_OPTIONS, photographerLabel } from "@/lib/team";
 
@@ -45,6 +50,9 @@ const WEEKDAYS = [
 
 export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCanceled, onBookingUpdated }) {
   const [campaign, setCampaign] = useState(null);
+  // várias campanhas: cada uma com os próprios horários e reservas
+  const [campaignId, setSelectedCampaignId] = useState(null);
+  const [campaignList, setCampaignList] = useState([]);
   const [slots, setSlots] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [state, setState] = useState("loading");
@@ -65,10 +73,15 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
   });
 
   const load = useCallback(async () => {
+    const listRes = await supabase.from("booking_campaigns").select("id, title, status, active, start_date, end_date, created_at, launched_at, finished_at").order("created_at", { ascending: false });
+    const list = listRes.error ? [] : listRes.data || [];
+    setCampaignList(list);
+    const id = campaignId && list.some((item) => item.id === campaignId) ? campaignId : pickCurrentCampaign(list)?.id || BOOKING_CAMPAIGN_ID;
+    if (id !== campaignId) setSelectedCampaignId(id);
     const [campaignRes, slotRes, bookingRes] = await Promise.all([
-      supabase.from("booking_campaigns").select("*").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
-      fetchAllRows(() => supabase.from("booking_slots").select("id, starts_at, status").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("starts_at")),
-      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("starts_at")),
+      supabase.from("booking_campaigns").select("*").eq("id", id).maybeSingle(),
+      fetchAllRows(() => supabase.from("booking_slots").select("id, starts_at, status").eq("campaign_id", id).order("starts_at")),
+      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", id).order("starts_at")),
     ]);
     const missing = [campaignRes, slotRes, bookingRes].some((res) => res.error && /could not find|does not exist|PGRST205|42P01/i.test(`${res.error.code} ${res.error.message}`));
     if (missing) {
@@ -84,13 +97,95 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     setBookings(bookingRes.data || []);
     setState("ready");
     onBookingsLoaded?.(bookingRes.data || [], campaignRes.data);
-  }, [onBookingsLoaded]);
+  }, [onBookingsLoaded, campaignId]);
+
+  // datas do gerador de horários seguem as datas da campanha escolhida
+  const campaignKey = campaign?.id;
+  useEffect(() => {
+    if (!campaign?.start_date || !campaign?.end_date) return;
+    setGenerator((current) => ({ ...current, startDate: campaign.start_date, endDate: campaign.end_date }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando troca de campanha
+  }, [campaignKey]);
 
   useEffect(() => {
     // carrega ao abrir a aba
     const timer = setTimeout(load, 0);
     return () => clearTimeout(timer);
   }, [load]);
+
+  const cid = campaign?.id || campaignId || getCampaignId();
+  const status = campaign?.status || (campaign?.active ? "no_ar" : "rascunho");
+  const otherLive = campaignList.find((item) => item.id !== cid && (item.status === "no_ar" || item.active));
+
+  // Lançar: esta vai para o ar (página /ensaio) e a que estava no ar vai para "Realizados"
+  async function launchCampaign() {
+    if (!campaign) return;
+    const warn = otherLive ? `\n\n"${otherLive.title}" sai do ar e vai para Realizados, com todos os números.` : "";
+    if (!window.confirm(`Lançar "${campaign.title}"? A página de reservas passa a mostrar esta campanha.${warn}`)) return;
+    setBusy(true);
+    const nowIso = new Date().toISOString();
+    const { error: oldError } = await supabase
+      .from("booking_campaigns")
+      .update({ status: "realizada", active: false, finished_at: nowIso })
+      .neq("id", campaign.id)
+      .or("status.eq.no_ar,active.eq.true");
+    const { error } = oldError ? { error: oldError } : await supabase.from("booking_campaigns").update({ status: "no_ar", active: true, launched_at: nowIso }).eq("id", campaign.id);
+    setBusy(false);
+    if (error) {
+      setMessage(`Não consegui lançar: ${error.message}`);
+      return;
+    }
+    setCampaignId(campaign.id);
+    setMessage(`🚀 "${campaign.title}" está no ar! Divulgue o link.`);
+    load();
+  }
+
+  async function finishCampaign() {
+    if (!campaign || !window.confirm(`Encerrar "${campaign.title}"? Sai do ar e vai para Realizados, com todos os números.`)) return;
+    setBusy(true);
+    const { error } = await supabase.from("booking_campaigns").update({ status: "realizada", active: false, finished_at: new Date().toISOString() }).eq("id", campaign.id);
+    setBusy(false);
+    setMessage(error ? `Erro: ${error.message}` : `"${campaign.title}" foi para Realizados.`);
+    if (!error) setSelectedCampaignId(null);
+    load();
+  }
+
+  // Nova campanha: copia valores, Pix e configurações da campanha aberta, sem horários nem reservas
+  async function createCampaign() {
+    const title = window.prompt("Nome da nova campanha (ex.: Ensaios de Dia das Mães 2027):", "");
+    if (!title || !title.trim()) return;
+    const slug = title.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "campanha";
+    const id = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    const base = campaign || {};
+    setBusy(true);
+    const { error } = await supabase.from("booking_campaigns").insert({
+      id,
+      title: title.trim(),
+      subtitle: base.subtitle || "Escolha o seu pacote e reserve o melhor horário.",
+      active: false,
+      status: "rascunho",
+      studio_whatsapp: base.studio_whatsapp || null,
+      location: base.location || null,
+      packages: Array.isArray(base.packages) ? base.packages : [],
+      extra_photo_price: base.extra_photo_price ?? 0,
+      extra_person_price: base.extra_person_price ?? 0,
+      max_extra_people: base.max_extra_people ?? 5,
+      allow_full_payment: base.allow_full_payment !== false,
+      payment_hold_hours: base.payment_hold_hours ?? 24,
+      slot_minutes: base.slot_minutes || 30,
+      pix_key: base.pix_key || null,
+      pix_name: base.pix_name || null,
+      pix_city: base.pix_city || null,
+      deposit_percent: base.deposit_percent ?? 50,
+    });
+    setBusy(false);
+    if (error) {
+      setMessage(`Não consegui criar: ${error.message}`);
+      return;
+    }
+    setSelectedCampaignId(id);
+    setMessage(`Campanha "${title.trim()}" criada. Ajuste os dados, crie os horários e toque em Lançar campanha.`);
+  }
 
   const bookingBySlot = useMemo(() => {
     const map = new Map();
@@ -132,7 +227,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     }
     setBusy(true);
     setMessage("");
-    const rows = times.map((startsAt) => ({ campaign_id: BOOKING_CAMPAIGN_ID, starts_at: startsAt }));
+    const rows = times.map((startsAt) => ({ campaign_id: cid, starts_at: startsAt }));
     let created = 0;
     for (let index = 0; index < rows.length; index += 300) {
       const chunk = rows.slice(index, index + 300);
@@ -345,7 +440,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
         pix_city: pixForm.pix_city.trim(),
         deposit_percent: Math.min(100, Math.max(0, Number(pixForm.deposit_percent || 0))),
       })
-      .eq("id", BOOKING_CAMPAIGN_ID);
+      .eq("id", cid);
     setBusy(false);
     setMessage(error ? `Erro ao salvar Pix: ${error.message}` : "Dados do Pix salvos. Valem para as próximas reservas.");
     setPixForm(null);
@@ -418,7 +513,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
         end_date: infoForm.end_date || null,
         packages,
       })
-      .eq("id", BOOKING_CAMPAIGN_ID);
+      .eq("id", cid);
     setBusy(false);
     if (error) {
       setMessage(`Erro ao salvar: ${error.message}`);
@@ -445,7 +540,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
       return;
     }
     setUploading(true);
-    const path = `${BOOKING_CAMPAIGN_ID}/instrucoes-${Date.now()}.pdf`;
+    const path = `${cid}/instrucoes-${Date.now()}.pdf`;
     const { error } = await supabase.storage.from(PDF_BUCKET).upload(path, file, { contentType: "application/pdf", upsert: true });
     if (error) {
       setUploading(false);
@@ -457,7 +552,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     const { error: updateError } = await supabase
       .from("booking_campaigns")
       .update({ instructions_pdf_url: data.publicUrl, instructions_pdf_path: path, instructions_pdf_name: file.name })
-      .eq("id", BOOKING_CAMPAIGN_ID);
+      .eq("id", cid);
     if (!updateError && oldPath && oldPath !== path) await supabase.storage.from(PDF_BUCKET).remove([oldPath]);
     setUploading(false);
     setMessage(updateError ? `Erro ao salvar o PDF: ${updateError.message}` : "PDF de instruções enviado. O cliente já consegue baixar na página.");
@@ -471,7 +566,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     await supabase
       .from("booking_campaigns")
       .update({ instructions_pdf_url: null, instructions_pdf_path: null, instructions_pdf_name: null })
-      .eq("id", BOOKING_CAMPAIGN_ID);
+      .eq("id", cid);
     setUploading(false);
     load();
   }
@@ -605,8 +700,62 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
     );
   }
 
+  const preparing = campaignList.filter((item) => item.status !== "realizada");
+  const realized = campaignList.filter((item) => item.status === "realizada");
+  const statusBadge = { no_ar: ["No ar", "bg-emerald-600 text-white"], rascunho: ["Em preparação", "bg-amber-100 text-amber-800"], realizada: ["Realizada", "bg-slate-200 text-slate-700"] };
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2 rounded-3xl border border-slate-200 bg-white p-3">
+        <span className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Campanhas</span>
+        {preparing.map((item) => {
+          const [label, tone] = statusBadge[item.status === "no_ar" || item.active ? "no_ar" : "rascunho"];
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSelectedCampaignId(item.id)}
+              className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-1.5 text-sm ${item.id === cid ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}
+            >
+              {themeEmoji(item.title)} {item.title}
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone}`}>{label}</span>
+            </button>
+          );
+        })}
+        {status === "realizada" ? (
+          <span className="inline-flex items-center gap-2 rounded-2xl border border-slate-900 bg-slate-900 px-3 py-1.5 text-sm text-white">
+            {themeEmoji(campaign?.title)} {campaign?.title} <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-700">Realizada</span>
+          </span>
+        ) : null}
+        <Button variant="outline" size="sm" className="ml-auto rounded-2xl" disabled={busy} onClick={createCampaign}><Plus className="mr-1 h-4 w-4" />Nova campanha</Button>
+      </div>
+
+      {status === "rascunho" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-amber-900">“{campaign?.title}” ainda não está no ar</p>
+            <p className="text-sm text-amber-800">
+              Ajuste os dados, crie os horários e toque em <strong>Lançar campanha</strong>.
+              {otherLive ? <> “{otherLive.title}” sai do ar e vai para <strong>Realizados</strong> com todos os números.</> : null}
+            </p>
+          </div>
+          <Button className="rounded-2xl bg-[#7a1712] text-white hover:bg-[#5e110d]" disabled={busy} onClick={launchCampaign}>🚀 Lançar campanha</Button>
+        </div>
+      ) : null}
+      {status === "no_ar" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          <span className="font-semibold">● No ar</span>
+          <span className="min-w-0 flex-1">{campaign?.launched_at ? `Lançada em ${new Date(campaign.launched_at).toLocaleDateString("pt-BR")}. ` : ""}É esta que aparece no link de reservas.</span>
+          <Button variant="outline" size="sm" className="rounded-2xl" disabled={busy} onClick={finishCampaign}>Encerrar e mover para Realizados</Button>
+        </div>
+      ) : null}
+      {status === "realizada" ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          <span className="min-w-0 flex-1">Campanha realizada{campaign?.finished_at ? ` (encerrada em ${new Date(campaign.finished_at).toLocaleDateString("pt-BR")})` : ""}. Você está vendo o histórico dela.</span>
+          <Button variant="outline" size="sm" className="rounded-2xl" onClick={() => setSelectedCampaignId(pickCurrentCampaign(preparing)?.id || null)}>Voltar para a campanha atual</Button>
+        </div>
+      ) : null}
+
       <div className="overflow-hidden rounded-[32px] border border-red-200/70 bg-gradient-to-r from-[#fff4f2] via-white to-[#fff7f0] p-5 shadow-[0_22px_60px_rgba(122,23,18,0.08)]">
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <span className="inline-flex rounded-full border border-red-200 bg-white px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#7a1712]">Ensaio temático</span>
@@ -637,7 +786,9 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
             >
               🖤 {blackCopied ? "Copiado!" : "Link Black Friday (27/11)"}
             </Button>
-            <Button variant="outline" className="rounded-2xl" disabled={busy} onClick={toggleCampaign}>{campaign?.active ? "Fechar reservas" : "Abrir reservas"}</Button>
+            {status === "no_ar" ? (
+              <Button variant="outline" className="rounded-2xl" disabled={busy} onClick={toggleCampaign}>{campaign?.active ? "Fechar reservas" : "Abrir reservas"}</Button>
+            ) : null}
           </div>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
@@ -662,7 +813,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-lg font-semibold">Dados do ensaio</h3>
-              <p className="text-sm text-slate-500">Mude o nome e os valores para usar em outros ensaios (ex.: Dia das Mães 2027).</p>
+              <p className="text-sm text-slate-500">Nome, valores e regras desta campanha. Para um ensaio novo, use <strong>Nova campanha</strong> lá em cima.</p>
             </div>
             {!infoForm ? (
               <Button variant="outline" size="sm" className="rounded-xl" onClick={startEditInfo}><Pencil className="mr-2 h-4 w-4" />Editar</Button>
@@ -707,7 +858,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
                 <Button className="rounded-2xl" disabled={busy} onClick={saveInfo}><Save className="mr-2 h-4 w-4" />Salvar</Button>
                 <Button variant="ghost" className="rounded-2xl" onClick={() => setInfoForm(null)}>Cancelar</Button>
               </div>
-              <p className="text-xs text-slate-500">Dica: para um ensaio novo, troque o nome e os valores aqui, remova os horários antigos que sobraram e crie os novos logo abaixo. As reservas já feitas continuam com os valores da época.</p>
+              <p className="text-xs text-slate-500">Os valores novos valem para as próximas reservas desta campanha. Para outro ensaio (ex.: Dia das Mães), crie uma <strong>Nova campanha</strong>: assim as reservas e os números de cada uma ficam separados.</p>
             </div>
           ) : (
             <p className="text-sm text-slate-600">
@@ -915,7 +1066,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
         </div>
       ) : null}
 
-      <BookingLeadsPanel campaignId={BOOKING_CAMPAIGN_ID} campaignTitle={campaign?.title} bookings={bookings} publicUrl={CHRISTMAS_PUBLIC_URL} />
+      <BookingLeadsPanel campaignId={cid} campaignTitle={campaign?.title} bookings={bookings} publicUrl={CHRISTMAS_PUBLIC_URL} />
 
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-semibold text-slate-900">Dias e horários</h3>
@@ -1081,6 +1232,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
           ) : null}
         </div>
       ) : null}
+      <RealizedCampaigns campaigns={realized} selectedId={cid} onOpen={(id) => setSelectedCampaignId(id)} />
     </div>
   );
 }

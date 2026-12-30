@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarCheck, Gift, Sparkles, Users } from "lucide-react";
 import { supabase } from "@/supabase";
-import { BOOKING_CAMPAIGN_ID, bookingTotal, fetchAllRows, formatBRL, themeEmoji } from "@/lib/bookings";
+import { getCampaignId, resolveCurrentCampaign, bookingTotal, fetchAllRows, formatBRL, themeEmoji } from "@/lib/bookings";
 
 const digits = (value) => String(value || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
 
@@ -21,12 +21,12 @@ export default function ChristmasDashboard({ onOpenBookings }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      supabase.from("booking_campaigns").select("id, title, active, slot_minutes").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
-      fetchAllRows(() => supabase.from("booking_slots").select("id, status, starts_at").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("starts_at")),
-      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("created_at")),
-      fetchAllRows(() => supabase.from("booking_leads").select("id, whatsapp").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("created_at")),
-    ]).then(([campaignRes, slotsRes, bookingsRes, leadsRes]) => {
+    resolveCurrentCampaign(supabase).then(() => Promise.all([
+      supabase.from("booking_campaigns").select("id, title, active, slot_minutes").eq("id", getCampaignId()).maybeSingle(),
+      fetchAllRows(() => supabase.from("booking_slots").select("id, status, starts_at").eq("campaign_id", getCampaignId()).order("starts_at")),
+      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", getCampaignId()).order("created_at")),
+      fetchAllRows(() => supabase.from("booking_leads").select("id, whatsapp").eq("campaign_id", getCampaignId()).order("created_at")),
+    ])).then(([campaignRes, slotsRes, bookingsRes, leadsRes]) => {
       if (!active || campaignRes.error || !campaignRes.data) return;
       setData({ campaign: campaignRes.data, slots: slotsRes.data || [], bookings: bookingsRes.data || [], leads: leadsRes.data || [] });
     });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CalendarCheck, FileText, X } from "lucide-react";
 import { supabase } from "@/supabase";
-import { BOOKING_CAMPAIGN_ID, localDateKey, localTime, dayMonthLabel } from "@/lib/bookings";
+import { getCampaignId, resolveCurrentCampaign, localDateKey, localTime, dayMonthLabel } from "@/lib/bookings";
 import OverdueBookingsAlert from "@/components/OverdueBookingsAlert";
 
 const SEEN_KEY = "eh-avisos-visto-ate";
@@ -48,14 +48,15 @@ export default function NewActivityAlert({ enabled, onOpenRequests, onOpenBookin
   const [payments, setPayments] = useState([]);
 
   const poll = useCallback(async () => {
+    await resolveCurrentCampaign(supabase);
     const [requestRes, bookingRes, campaignRes, shareRes, selectionRes, paymentRes] = await Promise.all([
       supabase
         .from("budget_requests")
         .select("id, created_at, status, name, whatsapp, email, service, event_date, location, how_found")
         .order("created_at", { ascending: false })
         .limit(50),
-      supabase.from("bookings").select("*").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("created_at", { ascending: false }).limit(50),
-      supabase.from("booking_campaigns").select("*").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
+      supabase.from("bookings").select("*").eq("campaign_id", getCampaignId()).order("created_at", { ascending: false }).limit(50),
+      supabase.from("booking_campaigns").select("*").eq("id", getCampaignId()).maybeSingle(),
       supabase
         .from("budget_shares")
         .select("id, slug, event_id, status, views, last_viewed_at, responded_at, approved_name, approved_cpf, response_note, created_at, expires_at, snapshot->>clientName, snapshot->>eventType")

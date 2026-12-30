@@ -2,6 +2,72 @@
 
 export const BOOKING_CAMPAIGN_ID = "natal-2026";
 
+// Campanha atual (a que está no ar; sem nenhuma no ar, a mais nova em preparação).
+// Cada campanha tem os próprios horários e reservas; as encerradas ficam em "Realizados".
+let currentCampaignId = BOOKING_CAMPAIGN_ID;
+export const getCampaignId = () => currentCampaignId;
+export const setCampaignId = (id) => {
+  currentCampaignId = id || BOOKING_CAMPAIGN_ID;
+};
+
+export function pickCurrentCampaign(list = []) {
+  const sorted = [...list].sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+  return (
+    sorted.find((item) => item.status === "no_ar") ||
+    sorted.find((item) => item.active) ||
+    sorted.find((item) => item.status !== "realizada") ||
+    sorted[0] ||
+    null
+  );
+}
+
+/** Descobre a campanha atual e guarda (usado pela página pública, painel e avisos). */
+export async function resolveCurrentCampaign(supabase) {
+  const { data, error } = await supabase.from("booking_campaigns").select("id, title, status, active, created_at");
+  if (error || !Array.isArray(data)) return currentCampaignId;
+  const picked = pickCurrentCampaign(data);
+  if (picked) setCampaignId(picked.id);
+  return currentCampaignId;
+}
+
+/** Números de uma campanha (painel e "Realizados") */
+export function campaignStats({ slots = [], bookings = [], leads = [] }) {
+  const digitsOf = (value) => String(value || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  const live = bookings.filter((item) => item.status === "aguardando_sinal" || item.status === "confirmado");
+  const confirmed = bookings.filter((item) => item.status === "confirmado");
+  const canceled = bookings.filter((item) => item.status === "cancelado");
+  const reserved = slots.filter((slot) => slot.status === "reservado").length;
+  const revenue = confirmed.reduce((sum, item) => sum + bookingTotal(item), 0);
+  const deposits = confirmed.reduce((sum, item) => sum + Math.min(Number(item.deposit_amount || 0), bookingTotal(item)), 0);
+  const leadPhones = new Set(leads.map((lead) => digitsOf(lead.whatsapp)).filter(Boolean));
+  const bookedPhones = new Set(live.map((item) => digitsOf(item.whatsapp)).filter(Boolean));
+  const converted = [...leadPhones].filter((phone) => bookedPhones.has(phone)).length;
+  const byPackage = {};
+  confirmed.forEach((item) => {
+    const key = item.package_name || "Pacote";
+    byPackage[key] = (byPackage[key] || 0) + 1;
+  });
+  const extraPeople = confirmed.reduce((sum, item) => sum + Number(item.extra_people || 0), 0);
+  return {
+    bookings: live.length,
+    confirmed: confirmed.length,
+    canceled: canceled.length,
+    revenue,
+    deposits,
+    ticket: confirmed.length ? revenue / confirmed.length : 0,
+    slots: slots.length,
+    reserved,
+    occupancy: slots.length ? Math.round((reserved / slots.length) * 100) : 0,
+    leads: leadPhones.size,
+    converted,
+    conversion: leadPhones.size ? Math.round((converted / leadPhones.size) * 100) : 0,
+    referrals: live.filter((item) => /🎁 Indicação/.test(String(item.notes || ""))).length,
+    doubles: confirmed.filter((item) => item.is_double).length,
+    extraPeople,
+    byPackage,
+  };
+}
+
 export function pad2(value) {
   return String(value).padStart(2, "0");
 }

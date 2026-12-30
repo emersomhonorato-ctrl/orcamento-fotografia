@@ -49,7 +49,7 @@ import RevenueChart from "@/components/RevenueChart";
 import ContractSignPanel from "@/components/ContractSignPanel";
 import { applyCardPayments, historyOf } from "@/lib/finance";
 import MonthAgendaCalendar from "@/components/MonthAgendaCalendar";
-import { BOOKING_CAMPAIGN_ID, addMinutesToTime, bookingTotal, fetchAllRows, localDateKey, localTime } from "@/lib/bookings";
+import { getCampaignId, resolveCurrentCampaign, addMinutesToTime, bookingTotal, fetchAllRows, localDateKey, localTime } from "@/lib/bookings";
 import {
   EVENT_STATUS_OPTIONS,
   PAYMENT_OPTIONS,
@@ -1473,10 +1473,10 @@ export default function App() {
   useEffect(() => {
     if (!hasHydratedRemote || !isAuthorized) return undefined;
     let active = true;
-    Promise.all([
-      supabase.from("booking_campaigns").select("*").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
-      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", BOOKING_CAMPAIGN_ID).order("created_at")),
-    ]).then(([campaignRes, bookingRes]) => {
+    resolveCurrentCampaign(supabase).then(() => Promise.all([
+      supabase.from("booking_campaigns").select("*").eq("id", getCampaignId()).maybeSingle(),
+      fetchAllRows(() => supabase.from("bookings").select("*").eq("campaign_id", getCampaignId()).order("created_at")),
+    ])).then(([campaignRes, bookingRes]) => {
       if (active && !campaignRes.error && !bookingRes.error && bookingRes.data) {
         importBookingsAsEvents(bookingRes.data, campaignRes.data);
       }

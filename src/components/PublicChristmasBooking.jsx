@@ -4,7 +4,7 @@ import { supabase } from "@/supabase";
 import { buildPixPayload, formatPixKey } from "@/lib/pix";
 import { formatCpfInput, isValidBirthDate, isValidCpf } from "@/lib/cpf";
 import {
-  BOOKING_CAMPAIGN_ID,
+  getCampaignId, resolveCurrentCampaign,
   addMinutesToTime,
   dayMonthLabel,
   formatBRL,
@@ -132,13 +132,14 @@ export default function PublicChristmasBooking() {
   }
 
   async function loadData() {
+    await resolveCurrentCampaign(supabase);
     const [{ data: campaignData, error: campaignError }, { data: slotData, error: slotError }] = await Promise.all([
-      supabase.from("booking_campaigns").select("*").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
+      supabase.from("booking_campaigns").select("*").eq("id", getCampaignId()).maybeSingle(),
       fetchAllRows(() =>
         supabase
           .from("booking_slots")
           .select("id, starts_at, status")
-          .eq("campaign_id", BOOKING_CAMPAIGN_ID)
+          .eq("campaign_id", getCampaignId())
           .gte("starts_at", new Date().toISOString())
           .order("starts_at", { ascending: true }),
       ),
@@ -158,17 +159,17 @@ export default function PublicChristmasBooking() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      supabase.from("booking_campaigns").select("*").eq("id", BOOKING_CAMPAIGN_ID).maybeSingle(),
+    resolveCurrentCampaign(supabase).then(() => Promise.all([
+      supabase.from("booking_campaigns").select("*").eq("id", getCampaignId()).maybeSingle(),
       fetchAllRows(() =>
         supabase
           .from("booking_slots")
           .select("id, starts_at, status")
-          .eq("campaign_id", BOOKING_CAMPAIGN_ID)
+          .eq("campaign_id", getCampaignId())
           .gte("starts_at", new Date().toISOString())
           .order("starts_at", { ascending: true }),
       ),
-    ]).then(([{ data: campaignData, error: campaignError }, { data: slotData, error: slotError }]) => {
+    ])).then(([{ data: campaignData, error: campaignError }, { data: slotData, error: slotError }]) => {
       if (!active) return;
       if (campaignError || slotError) {
         setLoadState("error");
@@ -232,7 +233,7 @@ export default function PublicChristmasBooking() {
     const saved = { name, whatsapp: leadForm.whatsapp.trim() };
     if (!leadForm.website) {
       setLeadBusy(true);
-      await supabase.from("booking_leads").insert({ campaign_id: BOOKING_CAMPAIGN_ID, name: name.slice(0, 120), whatsapp: saved.whatsapp.slice(0, 30) }).then(() => null, () => null);
+      await supabase.from("booking_leads").insert({ campaign_id: getCampaignId(), name: name.slice(0, 120), whatsapp: saved.whatsapp.slice(0, 30) }).then(() => null, () => null);
       setLeadBusy(false);
     }
     try {
