@@ -1,7 +1,7 @@
 import { createPdf, pdfSafe } from "./pdfSafeText";
 import { formatCurrency, formatDateBR, getTodayLocalISO } from "./formatters";
 import { deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
-import { readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
+import { proposalKind, readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
 
 // ---------------------------------------------------------------------------
 // Proposta de casamento: páginas altas (formato de celular), fundo creme com um oval claro,
@@ -249,23 +249,26 @@ function whatsappUrl(phone, text) {
   return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
 }
 
-function paymentLine(record, price) {
-  const terms = clean(record.contractPaymentMethod) || "50% para reservar a data e o restante parcelado até 7 dias antes do casamento.";
+function paymentLine(record, price, until = "até o casamento") {
+  const terms = clean(record.contractPaymentMethod) || `50% para reservar a data e o restante parcelado ${until}.`;
   const pct = Number((terms.match(/(\d{1,3})\s*%/) || [])[1] || 0);
-  if (pct > 0 && pct < 100 && price > 0) return `Sinal de ${pct}% (${formatCurrency((price * pct) / 100)}) para reservar a data • restante parcelado até o casamento`;
+  if (pct > 0 && pct < 100 && price > 0) return `Sinal de ${pct}% (${formatCurrency((price * pct) / 100)}) para reservar a data • restante parcelado ${until}`;
   return terms;
 }
 
 // ---------------------------------------------------------------------------
 export async function generateWeddingProposalPDF(record = {}, settings = {}) {
-  const content = weddingContent();
-  const photos = weddingPhotos();
+  const content = weddingContent(record);
+  const photos = weddingPhotos(record);
+  const kind = proposalKind(record) || "casamento";
+  const event = clean(content.wedEvent) || "casamento";
+  const until = clean(content.wedUntil) || "até o casamento";
   const packages = weddingPackages(record);
   const proof = proofFor(record);
   const chosenIndex = Number.isInteger(record.chosenPackage) ? record.chosenPackage : -1;
 
-  const heroList = photos.hero.length ? photos.hero : [{ src: "/images/galeria/11-casal-noite.jpg", focus: "60% 42%" }];
-  const pick = (i) => heroList[i % heroList.length];
+  const heroList = photos.hero.length ? photos.hero : kind === "casamento" ? [{ src: "/images/galeria/11-casal-noite.jpg", focus: "60% 42%" }] : [];
+  const pick = (i) => (heroList.length ? heroList[i % heroList.length] : null);
   const coverPhoto = pick(0);
   const packagePhotos = packages.map((_, i) => pick(i + 1));
   const addonsPhoto = photos.cta[0] || pick(4);
@@ -273,7 +276,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   const contactPhoto = photos.intro[0] || pick(3);
 
   const processPhoto0 = photos.intro[1] || pick(5);
-  const wanted = [coverPhoto, processPhoto0, ...packagePhotos, addonsPhoto, ...whyPhotos.slice(0, 3), contactPhoto].map((p) => p.src);
+  const wanted = [coverPhoto, processPhoto0, ...packagePhotos, addonsPhoto, ...whyPhotos.slice(0, 3), contactPhoto].filter(Boolean).map((p) => p.src);
   const [images, logos, aboutUs] = await Promise.all([
     Promise.all([...new Set(wanted)].map(async (src) => [src, await loadImage(src)])).then(Object.fromEntries),
     loadLogos(),
@@ -297,10 +300,10 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   const want = (name) =>
     record.approvalLink
       ? record.approvalLink
-      : whatsappUrl(phone, `Olá! Vi a proposta de casamento${clientName ? ` (${clientName})` : ""} e quero o pacote ${name}.`);
+      : whatsappUrl(phone, `Olá! Vi a proposta de ${event}${clientName ? ` (${clientName})` : ""} e quero o pacote ${name}.`);
 
   const doc = createPdf({ unit: "mm", format: [W, H], orientation: "portrait", compress: true });
-  doc.setProperties({ title: `Proposta de casamento${clientName ? ` - ${clientName}` : ""}`, author: studio });
+  doc.setProperties({ title: `${clean(content.wedHeroTitle) || "Proposta"}${clientName ? ` - ${clientName}` : ""}`, author: studio });
 
   // Ordem das páginas (para o índice)
   const pages = {
@@ -315,7 +318,11 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   pages.contact = pages.faq + 1;
 
   // ---------- 1. Capa ----------
-  photo(doc, img(coverPhoto), 0, 0, W, H, coverPhoto.focus);
+  if (img(coverPhoto)) photo(doc, img(coverPhoto), 0, 0, W, H, coverPhoto.focus);
+  else {
+    fill(doc, C.dark);
+    doc.rect(0, 0, W, H, "F");
+  }
   // escurece de leve embaixo para o texto aparecer
   const shade = gradientImage();
   if (shade) doc.addImage(shade, "PNG", 0, 0, W, H, "cover-shade");
@@ -329,11 +336,11 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
 
   // ---------- 2. Quem somos + índice ----------
   ovalPage(doc, ctx, 2);
-  caps(doc, "Proposta de fotografia para casamento", W / 2, 24);
+  caps(doc, `Proposta de fotografia para ${event}`, W / 2, 24);
   const aboutTop = 36;
   photo(doc, aboutUs, M + 2, aboutTop, 66, 92, photos.about[0]?.focus || "50% 35%");
   const tx = M + 75;
-  caps(doc, "Fotógrafos de casamento", tx, aboutTop + 4, { align: "left", size: 5.4 });
+  caps(doc, clean(content.wedKicker) || "Fotógrafos de casamento", tx, aboutTop + 4, { align: "left", size: 5.4 });
   serif(doc, "Oi, nós somos\nEmerson e Isabel", tx, aboutTop + 14, { size: 17, align: "left" });
   body(doc, content.wedIntroText, tx, aboutTop + 32, W - M - tx, { size: 7.3, lh: 1.5 });
 
@@ -432,7 +439,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(5.6);
     color(doc, C.soft);
-    const pay = doc.splitTextToSize(pdfSafe(`Pagamento: ${paymentLine(record, Number(pkg.price))}`.toUpperCase()), CW - 40);
+    const pay = doc.splitTextToSize(pdfSafe(`Pagamento: ${paymentLine(record, Number(pkg.price), until)}`.toUpperCase()), CW - 40);
     pay.forEach((line, k) => spaced(doc, line, W / 2, priceY + 8 + k * 3.2, "center", 0.45));
     button(doc, "Quero este pacote", W / 2 - 30, priceY + 10 + pay.length * 3.2, 60, want(pkg.name));
   });
@@ -472,7 +479,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   if (clean(content.wedPackagesNote)) {
     body(doc, content.wedPackagesNote, W / 2, Math.min(ay + 2, H - 30), CW - 14, { align: "center", size: 6.8, color: C.soft });
   }
-  button(doc, "Montar meu pacote pelo WhatsApp", W / 2 - 46, H - 24, 92, whatsappUrl(phone, "Olá! Quero montar meu pacote de casamento com adicionais."), { fill: C.oval, outline: C.ink, color: C.ink, h: 8.5 });
+  button(doc, "Montar meu pacote pelo WhatsApp", W / 2 - 46, H - 24, 92, whatsappUrl(phone, `Olá! Quero montar meu pacote de ${event} com adicionais.`), { fill: C.oval, outline: C.ink, color: C.ink, h: 8.5 });
 
   // ---------- Por que nós ----------
   ovalPage(doc, ctx, pages.why);
@@ -486,8 +493,7 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   });
   wy += 16;
   const reasons = [
-    ["Sempre juntos", "Emerson e Isabel fotografam cada casamento lado a lado: dois olhares, nenhum momento perdido."],
-    ["Documental e leve", "As coisas acontecem do jeito de vocês. Dirigimos só nos momentos certos."],
+    ...readSteps(content.wedReasons).map((step) => [step.title, step.text]),
     [clean(content.wedExclusiveTitle) || "Um casamento por data", clean(content.wedExclusiveText)],
   ];
   reasons.forEach(([title, text]) => {
@@ -558,14 +564,14 @@ export async function generateWeddingProposalPDF(record = {}, settings = {}) {
   serif(doc, `“${clean(content.wedHeroText)}”`, W / 2, 182, { size: 13, italic: true, color: C.cream, width: CW - 6, lh: 1.3 });
   caps(doc, "Emerson e Isabel", W / 2, 206, { size: 5.4, color: [150, 140, 128] });
   caps(doc, clean(content.wedCtaTitle) || "Vamos conversar?", W / 2, 232, { size: 5.8, color: [190, 178, 164], space: 1.5 });
-  serif(doc, firstName(clientName) ? `${firstName(clientName)}, vamos reservar a sua data?` : "Reserve a data do seu casamento", W / 2, 244, { size: 15, italic: true, color: C.cream, width: CW });
-  button(doc, "Chamar no WhatsApp", W / 2 - 32, 256, 64, record.approvalLink || whatsappUrl(phone, "Olá! Vi a proposta de casamento e quero conversar."), { fill: C.dark, outline: C.cream, color: C.cream });
+  serif(doc, firstName(clientName) ? `${firstName(clientName)}, vamos reservar a sua data?` : (kind === "casamento" ? "Reserve a data do seu casamento" : "Reserve a data da festa"), W / 2, 244, { size: 15, italic: true, color: C.cream, width: CW });
+  button(doc, "Chamar no WhatsApp", W / 2 - 32, 256, 64, record.approvalLink || whatsappUrl(phone, `Olá! Vi a proposta de ${event} e quero conversar.`), { fill: C.dark, outline: C.cream, color: C.cream });
   const contactLine = [formatPhoneBR(phone), instagram].filter(Boolean).join("     ");
   caps(doc, contactLine, W / 2, 280, { size: 5.8, color: [205, 195, 182], space: 0.8 });
   caps(doc, "emersonhonoratoretratos.com.br", W / 2, 287, { size: 5.4, color: [150, 140, 128], space: 0.8 });
-  doc.link(M, 282, CW, 7, { url: "https://emersonhonoratoretratos.com.br/proposta-casamento" });
+  doc.link(M, 282, CW, 7, { url: kind === "casamento" ? "https://emersonhonoratoretratos.com.br/proposta-casamento" : "https://emersonhonoratoretratos.com.br" });
 
-  const fileName = `proposta-casamento-${(clientName || "noivos").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}.pdf`;
+  const fileName = `proposta-${kind === "quinze" ? "15-anos" : "casamento"}-${(clientName || "cliente").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase()}.pdf`;
   if (settings.returnBlob) return doc.output("blob");
   doc.save(fileName);
   return null;

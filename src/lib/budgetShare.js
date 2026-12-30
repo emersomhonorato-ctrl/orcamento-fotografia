@@ -1,11 +1,11 @@
 import { deliveryTimeline, personalIntro, proofFor } from "@/lib/proposalCopy";
-import { isWeddingRecord, readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
+import { isWeddingRecord, proposalKind, readLines, readPairs, readSteps, weddingContent, weddingPackages, weddingPhotos } from "@/lib/weddingContent";
 
 const priceOf = (text) => Number(String(text || "").replace(/[^\d,]/g, "").replace(/\./g, "").replace(",", ".")) || 0;
 
 function extrasOptionsFor(record = {}) {
   if (!isWeddingRecord(record)) return [];
-  const c = weddingContent();
+  const c = weddingContent(record);
   return [...readPairs(c.wedAddons), ...readPairs(c.wedAlbums)]
     .map(([name, value]) => ({ name, price: priceOf(value) }))
     .filter((option) => option.name && option.price > 0);
@@ -14,10 +14,15 @@ function extrasOptionsFor(record = {}) {
 // Casamento: o link mostra a proposta completa no estilo da página do site (textos e fotos da aba Site)
 function weddingSnapshot(record = {}) {
   if (!isWeddingRecord(record)) return null;
-  const c = weddingContent();
-  const photos = weddingPhotos();
+  const c = weddingContent(record);
+  const photos = weddingPhotos(record);
   return {
     year: /^\d{4}/.test(String(record.eventDate || "")) ? String(record.eventDate).slice(0, 4) : c.wedHeroYear || "",
+    kind: proposalKind(record),
+    kicker: c.wedKicker || "Fotógrafos de casamento",
+    event: c.wedEvent || "casamento",
+    until: c.wedUntil || "até o casamento",
+    reasons: readSteps(c.wedReasons),
     heroTitle: c.wedHeroTitle || "Proposta de casamento",
     heroText: c.wedHeroText || "",
     intro: personalIntro(record),

@@ -31,7 +31,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
   const cover = hero[0];
   const about = photos.about?.[0] || { src: "/images/quem-somos.jpg", focus: "50% 35%" };
   const processPhoto = photos.intro?.[1] || hero[5];
-  const proofPhotos = photos.proof?.length ? photos.proof : snap.proof?.photos?.map((src) => ({ src, focus: snap.proof?.focus?.[src] })) || [];
+  const proofPhotos = photos.proof?.length ? photos.proof : w.kind === "quinze" ? [] : snap.proof?.photos?.map((src) => ({ src, focus: snap.proof?.focus?.[src] })) || [];
   const contactPhoto = photos.intro?.[0] || hero[3];
   // sem pacotes no orçamento, mostra os da página do site (só para ver)
   const cards = packages.length ? packages : w.packages || [];
@@ -76,7 +76,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
     <div className="min-h-screen bg-[#f4eee6] text-[#221e1b]">
       {/* Capa */}
       <header className="relative flex min-h-[92svh] flex-col items-center justify-end overflow-hidden px-6 pb-14 pt-10 text-center text-white">
-        <Photo photo={cover} className="absolute inset-0 h-full w-full" />
+        {cover?.src ? <Photo photo={cover} className="absolute inset-0 h-full w-full" /> : <div className="absolute inset-0 bg-[#1f1c19]" />}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,11,9,.55)_0%,rgba(14,11,9,0)_22%,rgba(14,11,9,0)_45%,rgba(14,11,9,.65)_75%,rgba(14,11,9,.88)_100%)]" />
         <img src={LOGO_WHITE} alt="Emerson Honorato Retratos" className="absolute left-1/2 top-8 h-24 w-24 -translate-x-1/2 object-contain" />
         <div className="relative max-w-xl">
@@ -93,7 +93,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
         <div className="grid items-center gap-8 sm:grid-cols-[0.9fr_1.1fr]">
           <Photo photo={about} className="mx-auto aspect-[3/4] w-full max-w-[300px] rounded-[999px]" />
           <div>
-            <Kicker className="text-[#8a7d70]">Fotógrafos de casamento</Kicker>
+            <Kicker className="text-[#8a7d70]">{w.kicker || "Fotógrafos de casamento"}</Kicker>
             <h2 className="mt-2 text-4xl leading-tight sm:text-5xl" style={SERIF}>Oi, nós somos Emerson e Isabel</h2>
             <p className="mt-4 text-xl italic leading-snug text-[#5a4f45]" style={SERIF}>{w.intro}</p>
             {lines(w.aboutText).map((paragraph, i) => (
@@ -175,7 +175,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
                   <div className={`mt-8 border-t pt-6 ${featured ? "border-[#dccdb6]" : "border-[#c4a46e]/30"}`}>
                     <p className="text-5xl" style={SERIF}>{money(pkg.price)}</p>
                     {pct > 0 && pct < 100 ? (
-                      <p className={`mt-2 text-[12px] leading-5 ${featured ? "text-[#7d7268]" : "text-white/50"}`}>Sinal de {pct}% ({money((pkg.price * pct) / 100)}) para reservar • restante parcelado até o casamento</p>
+                      <p className={`mt-2 text-[12px] leading-5 ${featured ? "text-[#7d7268]" : "text-white/50"}`}>Sinal de {pct}% ({money((pkg.price * pct) / 100)}) para reservar • restante parcelado {w.until || "até o casamento"}</p>
                     ) : null}
                     {!expired ? (
                       <button
@@ -230,7 +230,7 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
           </>
         ) : null}
         <div className="mt-10 text-center">
-          <a href={wa("Olá! Quero montar meu pacote de casamento com adicionais.")} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-[#221e1b] px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.22em]">Montar meu pacote pelo WhatsApp</a>
+          <a href={wa(`Olá! Quero montar meu pacote de ${w.event || "casamento"} com adicionais.`)} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-full border border-[#221e1b] px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.22em]">Montar meu pacote pelo WhatsApp</a>
         </div>
       </section>
 
@@ -248,8 +248,12 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
           </div>
           <div className="mt-10 space-y-6">
             {[
-              ["Sempre juntos", "Emerson e Isabel fotografam cada casamento lado a lado: dois olhares, nenhum momento perdido."],
-              ["Documental e leve", "As coisas acontecem do jeito de vocês. Dirigimos só nos momentos certos."],
+              ...(w.reasons?.length
+                ? w.reasons.map((step) => [step.title, step.text])
+                : [
+                    ["Sempre juntos", "Emerson e Isabel fotografam cada casamento lado a lado: dois olhares, nenhum momento perdido."],
+                    ["Documental e leve", "As coisas acontecem do jeito de vocês. Dirigimos só nos momentos certos."],
+                  ]),
               [w.exclusiveTitle, w.exclusiveText],
             ]
               .filter(([title]) => title)
@@ -332,9 +336,9 @@ export default function WeddingProposalView({ snap, data, packages, pickedIndex,
           </div>
         ) : null}
         <Kicker className="mt-10 text-white/50">{w.ctaTitle}</Kicker>
-        <p className="mx-auto mt-3 max-w-md text-3xl italic leading-tight" style={SERIF}>{snap.clientName ? `${String(snap.clientName).split(/\s+/)[0]}, vamos reservar a sua data?` : "Reserve a data do seu casamento"}</p>
+        <p className="mx-auto mt-3 max-w-md text-3xl italic leading-tight" style={SERIF}>{snap.clientName ? `${String(snap.clientName).split(/\s+/)[0]}, vamos reservar a sua data?` : w.kind === "quinze" ? "Reserve a data da festa" : "Reserve a data do seu casamento"}</p>
         {w.ctaText ? <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/60">{w.ctaText}</p> : null}
-        <a href={wa("Olá! Vi a proposta de casamento e quero conversar.")} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex rounded-full border border-[#efe7dc] px-7 py-3.5 text-[12px] font-semibold uppercase tracking-[0.22em]">Chamar no WhatsApp</a>
+        <a href={wa(`Olá! Vi a proposta de ${w.event || "casamento"} e quero conversar.`)} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex rounded-full border border-[#efe7dc] px-7 py-3.5 text-[12px] font-semibold uppercase tracking-[0.22em]">Chamar no WhatsApp</a>
         {snap.studioInstagram ? <p className="mt-6 text-xs uppercase tracking-[0.22em] text-white/50">{snap.studioInstagram}</p> : null}
       </footer>
     </div>

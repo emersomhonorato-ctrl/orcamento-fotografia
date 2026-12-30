@@ -213,7 +213,7 @@ function FotosDaProposta({ conteudo, onChange }) {
   return (
     <section>
       <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-stone-500">Fotos da proposta</h3>
-      <p className="mb-3 text-xs text-stone-500">Troque as fotos da página de proposta de casamento e das propostas do app. Depois toque no rosto de cada foto para o corte não cortar ninguém, e toque em <strong>Salvar</strong>.</p>
+      <p className="mb-3 text-xs text-stone-500">Troque as fotos da página de proposta de casamento e das propostas do app (casamento e 15 anos). Depois toque no rosto de cada foto para o corte não cortar ninguém, e toque em <strong>Salvar</strong>.</p>
       {erro ? <p className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{erro}</p> : null}
       <div className="space-y-5">
         {proposalPhotoSlots.map((slot) => {
@@ -244,6 +244,25 @@ function FotosDaProposta({ conteudo, onChange }) {
                     }}
                   />
                 ))}
+                {Array.from({ length: Math.max(0, slot.count - lista.length) }, (_, k) => {
+                  const index = lista.length + k;
+                  return (
+                    <label key={`vazio-${index}`} className={`flex min-h-[140px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-3 text-center text-xs text-stone-500 ${k > 0 ? "opacity-60" : ""}`}>
+                      <ImageUp className="mb-1.5 h-5 w-5" />
+                      {enviando === `${slot.key}-${index}` ? "Enviando…" : `Adicionar ${index + 1}ª foto`}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) trocar(slot, lista.length, file);
+                        }}
+                      />
+                    </label>
+                  );
+                })}
               </div>
             </div>
           );

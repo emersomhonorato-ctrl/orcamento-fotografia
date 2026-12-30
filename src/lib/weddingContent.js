@@ -11,16 +11,37 @@ export function setWeddingContent(content = {}) {
   CONTENT = { ...defaultContent, ...filled };
 }
 
-export const weddingContent = () => CONTENT;
-
-// Só casamento (Bodas é outra coisa)
-export function isWeddingRecord(record = {}) {
+// Propostas no estilo elegante: casamento e festa de 15 anos (os Books de 15 anos ficam no modelo simples)
+export function proposalKind(record = {}) {
   const text = [record.eventType, record.packageName].filter(Boolean).join(" ");
-  return /casamento|mini ?wedding|elopement/i.test(text) && !/bodas/i.test(text);
+  if (/casamento|mini ?wedding|elopement/i.test(text) && !/bodas/i.test(text)) return "casamento";
+  if (/15 anos|quinze|debutante/i.test(text) && (!/book/i.test(text) || /festa/i.test(text))) return "quinze";
+  return null;
 }
 
-export function weddingPhotos() {
+export const isWeddingRecord = (record = {}) => Boolean(proposalKind(record));
+
+const PREFIX = { casamento: "wed", quinze: "q15" };
+
+// Os textos de cada tipo, sempre com os nomes "wed*" (assim PDF e link servem para os dois)
+export function weddingContent(record = {}) {
+  const prefix = PREFIX[proposalKind(record)] || "wed";
+  if (prefix === "wed") return CONTENT;
+  const view = { ...CONTENT };
+  Object.keys(CONTENT)
+    .filter((key) => key.startsWith("wed"))
+    .forEach((key) => {
+      const own = CONTENT[`${prefix}${key.slice(3)}`];
+      if (own !== undefined) view[key] = own;
+    });
+  return view;
+}
+
+export function weddingPhotos(record = {}) {
   const list = (key) => readPhotoList(CONTENT[key], proposalPhotoDefaults[key]);
+  if (proposalKind(record) === "quinze") {
+    return { hero: list("q15PhotosHero"), intro: list("q15PhotosIntro"), cta: list("q15PhotosCta"), proof: list("q15PhotosProof"), about: list("wedPhotoAbout") };
+  }
   return { hero: list("wedPhotosHero"), intro: list("wedPhotosIntro"), cta: list("wedPhotosCta"), proof: list("proofPhotosCasamento"), about: list("wedPhotoAbout") };
 }
 
@@ -57,12 +78,13 @@ export const readLines = (text) =>
 
 // Pacotes do orçamento; sem pacotes no orçamento, usa os da página do site
 export function weddingPackages(record = {}) {
+  const prefix = PREFIX[proposalKind(record)] || "wed";
   const fromRecord = (Array.isArray(record.packageOptions) ? record.packageOptions : []).filter((pkg) => pkg?.name && Number(pkg.price) > 0);
   const site = [1, 2, 3].map((n) => ({
-    name: CONTENT[`wedP${n}Name`],
-    subtitle: CONTENT[`wedP${n}Subtitle`],
-    price: Number(String(CONTENT[`wedP${n}Price`] || "").replace(/[^\d,]/g, "").replace(",", ".")) || 0,
-    items: CONTENT[`wedP${n}Items`],
+    name: CONTENT[`${prefix}P${n}Name`],
+    subtitle: CONTENT[`${prefix}P${n}Subtitle`],
+    price: Number(String(CONTENT[`${prefix}P${n}Price`] || "").replace(/[^\d,]/g, "").replace(",", ".")) || 0,
+    items: CONTENT[`${prefix}P${n}Items`],
     highlight: n === 2,
   }));
   const subtitleOf = (name) => site.find((pkg) => String(pkg.name).toLowerCase() === String(name).toLowerCase())?.subtitle || "";
