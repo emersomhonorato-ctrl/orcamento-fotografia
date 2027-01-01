@@ -775,6 +775,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
             <Button className="rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700" onClick={shareLink}><Send className="mr-2 h-4 w-4" />Divulgar no WhatsApp</Button>
             <Button variant="outline" className="rounded-2xl" onClick={copyLink}><Copy className="mr-2 h-4 w-4" />{copied ? "Copiado!" : "Copiar link"}</Button>
             <Button variant="outline" className="rounded-2xl" onClick={() => openExternal(`${window.location.origin}/ensaio`)}><ExternalLink className="mr-2 h-4 w-4" />Ver página</Button>
+            {/natal/i.test(campaign?.title || "") && status !== "realizada" ? (
             <Button
               variant="outline"
               className="rounded-2xl border-black text-black"
@@ -786,6 +787,7 @@ export default function ChristmasBookingAdmin({ onBookingsLoaded, onBookingCance
             >
               🖤 {blackCopied ? "Copiado!" : "Link Black Friday (27/11)"}
             </Button>
+            ) : null}
             {status === "no_ar" ? (
               <Button variant="outline" className="rounded-2xl" disabled={busy} onClick={toggleCampaign}>{campaign?.active ? "Fechar reservas" : "Abrir reservas"}</Button>
             ) : null}
